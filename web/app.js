@@ -394,8 +394,8 @@
     return (h ? h + ':' + String(m).padStart(2, '0') : String(m).padStart(2, '0')) + ':' + String(s).padStart(2, '0');
   }
   function mb(bytes) {
-    return bytes >= 1 << 30 ? (bytes / (1 << 30)).toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' ' + t('gb')
-      : Math.round(bytes / (1 << 20)) + ' ' + t('mb');
+    const big = bytes >= 1 << 30, value = bytes / (1 << (big ? 30 : 20)), digits = big || value < 10 ? 1 : 0;
+    return value.toLocaleString(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: false }) + ' ' + t(big ? 'gb' : 'mb');
   }
   function duration(sec) { return sec >= 90 ? '≈ ' + Math.round(sec / 60) + ' ' + t('min') : '≈ ' + Math.round(sec) + ' ' + t('sec'); }
   function when(n) { // yyyymmdd_hhmmss.r3d

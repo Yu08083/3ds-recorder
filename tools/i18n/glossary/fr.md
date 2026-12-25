@@ -62,7 +62,7 @@ France's wording is preferred; Canadian French differences are noted in the tabl
 Final wording in `app/source/lang/fr.c` and the phone page (`build/i18n/web-fr.js`). Address: *vous*
 everywhere. Labels are sentence case; in running text a feature that is also a common noun goes lowercase
 with its article (*l’enregistreur*, *la relecture*, *le lancement au démarrage*). A switch named as a
-control in a sentence is quoted: *désactivez « Enregistreur » sur l’écran principal*, *activez « Relecture 30 s »*.
+control in a sentence is quoted: *désactivez « Enregistreur » dans le premier onglet*, *activez « Relecture 30 s »*.
 Typography: U+00A0 before `: ; ? %` and inside « », and between a number and its unit (`30 s`, `4 GB`,
 `≈ %u min`); decimal comma (`1,5 s`); apostrophe ’ (U+2019).
 
@@ -73,14 +73,13 @@ Typography: U+00A0 before `: ; ? %` and inside « », and between a number and i
 | Launch On Startup | **Lancement au démarrage** (*le lancement au démarrage*) | |
 | Convert To MP4 · Automatically · On Download | **Conversion en MP4** · **Automatique** · **Au téléchargement** | |
 | Work With Lid Closed | **Fonctionner console fermée** | the lid = *fermer la console* (term 5) |
-| Share Statistics | **Partager les statistiques** | |
 | Gallery | **Galerie** | |
 | Download (tile, hint) | **Télécharger** | phone steps: *Téléchargement depuis la console / sur le téléphone* |
 | Settings (the app's screen) | **Paramètres** | console's: *Paramètres de la console* |
 | Settings groups: Recording / Recorder / App / Language | **Enregistrement / Enregistreur / Application / Langue** | |
 | Help · If something is wrong | **Aide** · **En cas de problème** | the manual's heading |
 | How to use (guide) | **Mode d’emploi** | |
-| the panel (main screen) | **l’écran principal** | |
+| the first tab (Recording) | **le premier onglet** (Enregistrement) | |
 | this app | **cette application** | applets: *applications du menu HOME* (Navigateur Internet, Notes de jeu, Liste d’amis) |
 | recording (n.) / record (v.) | **enregistrement / enregistrer** | |
 | save (a file, a clip, a setting) | **sauvegarder / sauvegardé** | never *enregistrer* (clash with record); hotkey screen button *Valider*; a setting kept: *pris en compte* |

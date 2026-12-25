@@ -78,6 +78,14 @@ static inline size_t ConfigText_Set(const char *in, const char *key, const char 
     return used;
 }
 
+static inline bool ConfigText_Exists(const char *path)
+{
+    FILE *file = fopen(path, "rb");
+    if (file)
+        fclose(file);
+    return file != NULL;
+}
+
 static inline void ConfigText_Spare(char *out, size_t size, const char *path) { snprintf(out, size, "%s.new", path); }
 
 static inline long ConfigText_Read(const char *path, char *out, size_t size)
@@ -111,10 +119,10 @@ static inline bool ConfigText_Write(const char *path, const char *text, size_t l
     remove(path);
     if (rename(spare, path) == 0)
         return true;
-    file = fopen(path, "rb");
-    if (file)
-        fclose(file);
-    return file != NULL;
+    const bool kept = ConfigText_Exists(path), left = ConfigText_Exists(spare);
+    if (kept && left)
+        remove(spare);
+    return kept && !left;
 }
 
 #endif

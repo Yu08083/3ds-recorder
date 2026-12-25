@@ -83,7 +83,6 @@ No space between Han and Latin/numbers (`SD卡`, `30秒`, `4GB`); key combinatio
 | Launch On Startup | **开机自启** | |
 | Convert To MP4 · Automatically · On Download | **转换为MP4** · **自动** · **下载时** | converting: 转换中 N% |
 | Work With Lid Closed | **合上主机时继续工作** | lid = 合上主机 / 打开主机 |
-| Share Statistics | **分享统计数据** | |
 | Gallery | **图库** | Android's gallery app on the phone page: 相册 |
 | Download (tile, hint) | **下载** | |
 | Settings / Help | **设置 / 帮助** | console's System Settings: 主机设置 |
@@ -91,7 +90,7 @@ No space between Han and Latin/numbers (`SD卡`, `30秒`, `4GB`); key combinatio
 | How to use (guide) | **使用方法** | |
 | this app | **本软件** | 应用 avoided (term 13) |
 | applets | **HOME菜单功能** | 互联网浏览器、游戏笔记、好友名单 |
-| the panel (main screen) | **主界面** | |
+| the first tab (Recording) | **第一个标签页**（录像） | |
 | hotkey(s) | **组合键** | recording hotkey: 录制组合键; Replay hotkey: 即时回放组合键 |
 | LED | **指示灯** | Pulse / Solid / Off: **呼吸 / 常亮 / 关闭**; breathes red: 以红色呼吸闪烁; blinks green twice: 以绿色闪烁两次; glows blue: 亮起蓝光; faint blue: 微弱蓝光 |
 | Frame rate / frames / skipped | **帧率 / 帧数 / 丢帧** | `丢%u帧`; Frames skipped: 丢帧数; Bottom Screen FPS: **下屏帧率**, As top: **同上屏** |

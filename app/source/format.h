@@ -9,6 +9,7 @@
 #include "gallery.h"
 
 void format_mb(char *out, size_t size, u64 mb);
+void format_bytes(char *out, size_t size, u64 bytes);
 void format_rate(char *out, size_t size, u32 kbPerSecond);
 void format_name(char *out, size_t size, const char *name, bool year);
 void format_clock(char *out, size_t size, u32 ms);

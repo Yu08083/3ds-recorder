@@ -70,7 +70,7 @@ Final wording in `app/source/lang/ja.c` and the phone page. Messages and help us
 labels are plain nouns or dictionary-form verbs. No spaces between Japanese and Latin text or numbers
 (SDカード, 録画5件, 30秒); units keep a space after a number in technical text (4 GB, 700 MB, 5 fps).
 Paths in settings are written 設定→レコーダー→自動起動 (no spaces around →). A switch named in a sentence
-is quoted: パネルで「レコーダー」をOFFにします.
+is quoted: 「録画」タブで「レコーダー」をOFFにします.
 
 | English | Japanese | note |
 |---|---|---|
@@ -79,7 +79,6 @@ is quoted: パネルで「レコーダー」をOFFにします.
 | Launch On Startup | **自動起動** | |
 | Convert To MP4 · Automatically · On Download | **MP4に変換** · **自動** · **ダウンロード時** | |
 | Work With Lid Closed | **本体を閉じても処理を続ける** | lid = 本体を閉じる (term 5) |
-| Share Statistics | **統計情報を送信** | |
 | Gallery / Download / Settings / Help | **ギャラリー / ダウンロード / 設定 / ヘルプ** | Help tile subtitle uses 転送 for room: 録画・ランプ・転送 |
 | How to use (guide) | **使いかた** | |
 | Settings groups: Recording / Recorder / App / Language | **録画 / レコーダー / ソフト / 言語** | |

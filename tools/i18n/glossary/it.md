@@ -58,7 +58,7 @@ Primary sources (Nintendo of Europe, Italian):
 Final wording in `app/source/lang/it.c` and the phone page (`build/i18n/web-it.js`). Address: *tu*; buttons are
 imperatives; labels in sentence case. In running text a feature that is a plain noun phrase goes lowercase with its
 article (*il registratore*, *il replay*, *l'avvio automatico*). A switch named as a control is quoted with “ ”:
-*disattiva “Registratore” nel pannello*, *attiva “Replay 30 s”*.
+*disattiva “Registratore” nella prima scheda*, *attiva “Replay 30 s”*.
 
 | English | Italian | note |
 |---|---|---|
@@ -67,7 +67,6 @@ article (*il registratore*, *il replay*, *l'avvio automatico*). A switch named a
 | Launch On Startup | **Avvio automatico** (*l'avvio automatico*) | |
 | Convert To MP4 · Automatically · On Download | **Conversione in MP4** · **Automatica** · **Al download** | row is a noun; options agree with *conversione* |
 | Work With Lid Closed | **Elaborazione a console chiusa** | the lid = *chiudere la console* (term 5) |
-| Share Statistics | **Condividi statistiche** | |
 | Gallery | **Galleria** | |
 | Download (tile, key hint) | **Scarica** | web step: *Download sul telefono* |
 | Settings (the app's) | **Impostazioni** | console's: *Impostazioni della console* |
@@ -89,7 +88,7 @@ article (*il registratore*, *il replay*, *l'avvio automatico*). A switch named a
 | Cut off (power or a crash) | **Interrotta (spegnimento o blocco)** | |
 | Lossless / Auto | **Senza perdita / Auto** | |
 | Sound | **Audio** | Nintendo's settings label; *con audio / senza audio* |
-| the panel | **il pannello** | |
+| the first tab (Recording) | **la prima scheda** (Registrazione) | |
 | logs / Log for the developer | **log / Log per lo sviluppatore** | |
 | delete / uninstall | **eliminare (Elimina) / disinstallare (Disinstalla)** | |
 | Could not … | **Impossibile …** | |

@@ -92,7 +92,7 @@ Sources used below:
 
 Recorder: *Grabadora*. Replay (30 s): *Repetición (30 s)*. Launch On Startup: *Iniciar al encender*.
 Convert To MP4: *Convertir a MP4*. Work With Lid Closed: *Funcionar con la consola cerrada*.
-Share Statistics: *Compartir estadísticas*. Gallery: *Galería*. Download: *Descargar*.
+Gallery: *Galería*. Download: *Descargar*.
 Settings: *Ajustes*. Help: *Ayuda*. "Ready for download": *Listo para descargar*.
 
 ## App terms (as translated)
@@ -100,7 +100,7 @@ Settings: *Ajustes*. Help: *Ayuda*. "Ready for download": *Listo para descargar*
 Final wording in `app/source/lang/es.c` and the phone page. Labels (buttons, rows, paths after →) are
 capitalized as on screen; in running text a feature that is also a plain noun phrase goes lowercase with
 its article (*la grabadora*, *la repetición*, *el inicio automático*). A switch named as a control in a
-sentence is quoted: *desactiva “Grabadora” en el panel*, *activa “Repetición 30 s”*.
+sentence is quoted: *desactiva “Grabadora” en la primera pestaña*, *activa “Repetición 30 s”*.
 
 | English | Spanish | note |
 |---|---|---|
@@ -109,7 +109,6 @@ sentence is quoted: *desactiva “Grabadora” en el panel*, *activa “Repetici
 | Launch On Startup | **Inicio automático** (*el inicio automático*) | noun form, works in every sentence |
 | Convert To MP4 · Automatically · On Download | **Convertir a MP4** · **Automático** · **Al descargar** | |
 | Work With Lid Closed | **Funcionar con la consola cerrada** | the lid = *cerrar la consola* (term 5) |
-| Share Statistics | **Compartir estadísticas** | |
 | Gallery | **Galería** | |
 | Download (tile, hint) | **Descargar** | step: *Descarga al teléfono* |
 | Settings (the app's screen) | **Ajustes** | console's: *Configuración de la consola* |
@@ -129,7 +128,7 @@ sentence is quoted: *desactiva “Grabadora” en el panel*, *activa “Repetici
 | Saving clip | **Guardando clip** | |
 | Cut off (power or a crash) | **Interrumpida (apagado o fallo)** | |
 | Lossless / Auto | **Sin pérdidas / Auto** | |
-| the panel (main screen) | **el panel** | |
+| the first tab (Recording) | **la primera pestaña** (Grabación) | |
 | logs / Log for the developer | **registros / Registro para el desarrollador** | |
 | delete / uninstall | **borrar / desinstalar** | Nintendo's *borrar* |
 | computer | **tu PC** | the possessive avoids *el PC* / *la PC* |

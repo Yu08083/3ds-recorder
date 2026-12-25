@@ -125,8 +125,8 @@ static void draw_sending(const ServerStats *s)
     const u64 done = all ? s->fileSize : s->fileDone;
     ui_text_right(298, 49, 10, FONT_REG, all ? COL_OK : COL_MUTED, T(all ? S_PH_READY : S_PH_SENDING));
     progress_bar((Rect){22, 70, 276, 6}, (float)done / s->fileSize, all ? COL_OK : COL_ACCENT);
-    format_mb(sent, sizeof(sent), done >> 20);
-    format_mb(size, sizeof(size), s->fileSize >> 20);
+    format_bytes(sent, sizeof(sent), done);
+    format_bytes(size, sizeof(size), s->fileSize);
     snprintf(text, sizeof(text), "%s / %s", sent, size);
     ui_text(22, 82, 10, FONT_REG, COL_MUTED, text);
     if (all || !s->kbPerSec)
@@ -164,6 +164,6 @@ void phone_bottom(App *a)
     const float h = ui_text_wrap_height(276, 10, FONT_REG, note) + 14;
     ui_card(10, 112, 300, h, 9, preparing ? COL_INFO_BG : COL_WARN_BG);
     ui_text_wrap(22, 119, 276, 10, FONT_REG, preparing ? COL_TEXT : COL_WARN, note);
-    ui_text_wrap_lines(22, 120 + h, 276, 9.5f, FONT_REG, COL_MUTED, T(S_PH_SD), (int)((196 - 120 - h) / (9.5f * 1.3f)));
+    ui_text_wrap_lines(22, 120 + h, 276, 9.5f, FONT_REG, COL_MUTED, T(S_PH_SD), (int)((200 - 120 - h) / (9.5f * 1.3f)));
     button(STOP, T(S_PH_STOP), BTN_DANGER, false);
 }

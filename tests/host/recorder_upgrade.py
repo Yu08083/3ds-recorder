@@ -23,7 +23,7 @@ def run():
                           + code[code.index("bool recorder_stop(void)"):code.index("/* ------------------------------------------------", code.index("bool recorder_stop(void)"))]
                           + IO + code[code.index("static ModuleFile CompareFile"):code.index("bool recorder_luma_modules_on")]
                           + "\ntypedef struct { RecStatus st; ModuleFile moduleFile; } App;\n"
-                          + app[app.index("static bool update_ready"):app.index("void app_init")] + CASES)
+                          + re.search(r"^bool app_update_ready\(const App \*a\)\n\{.*?^\}\n", app, re.M | re.S)[0] + CASES)
         cc = shlex.split(os.environ["CC"]) if os.environ.get("CC") else [shutil.which("cc") or shutil.which("gcc")]
         binary = root / ("test.exe" if os.name == "nt" else "test")
         subprocess.run([*cc, "-std=c11", "-Werror", "-Wall", "-Wno-unused-parameter", "-O2", "-I", str(root), "-I",
@@ -220,11 +220,11 @@ int main(void) {
         unrelated.magic=REC_SHARED_MAGIC;unrelated.version=42;
         RecStatus st; recorder_status(&st);
         assert(st.running&&st.readable&&!st.currentBuild&&g_sharedVa==legacyAddress&&OpenModule()==2);
-        App a={st,MODULE_SAME};assert(update_ready(&a));
+        App a={st,MODULE_SAME};assert(app_update_ready(&a));
         assert(InstallFiles(&step)&&exitCount==1&&!running&&!unrelatedWrite);newPair();
     }
     reset();running=true;backing.state=REC_STATE_RECORDING;
-    RecStatus st;recorder_status(&st);App a={st,MODULE_SAME};assert(!update_ready(&a));
+    RecStatus st;recorder_status(&st);App a={st,MODULE_SAME};assert(!app_update_ready(&a));
     assert(!InstallFiles(&step)&&!exitCount&&running);oldPair();
     reset();running=true;backing.version=REC_SHARED_VERSION;backing.buildTag=0;
     assert(!recorder_command(REC_CMD_EXIT)&&!InstallFiles(&step)&&!unrelatedWrite);oldPair();

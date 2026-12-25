@@ -9,11 +9,11 @@ The details behind the short README: how each feature works, what it costs, and 
   <img src="screenshots/en/startup.png" width="260" alt="Launch on startup">
 </p>
 
-The same topics are in the app: **Help** on the panel.
+The same topics are in the app: the **Help** tab.
 
 ## Replay — the last 30 seconds
 
-- Switch **Replay 30 s** on in the Recorder tile. While a game or another program runs, the recorder keeps its last
+- Turn **Replay 30 s** on in the Recording tab. While a game or another program runs, the recorder keeps its last
   30 seconds all the time (the LED glows faint blue). It begins about 15 seconds after a game starts, so the game
   loads undisturbed.
 - **X + SELECT** saves them as a clip: the LED blinks green twice. Red three times instead: Replay is not running
@@ -46,6 +46,25 @@ turned on or restarts, with Replay as you left it, and you never have to open th
 - Switching it off, or Uninstall recorder, removes the file. Before deleting the recorder's files by hand, switch it
   off first.
 - Tested on an Old 3DS; on a New 3DS the same checks run, reports are welcome.
+
+## The app
+
+- The tabs at the bottom — **Recording**, **Gallery**, **Settings**, **Help** — change with **L** / **R** or a tap. The
+  D-pad and the Circle Pad move through a tab, held down too; lists also scroll by touch.
+- **Recording:** the red button starts a recording and saves it, the same as the hotkey. It starts the recorder first
+  if that is off. **Y** plays the latest recording, **X** offers it to the phone.
+- **Gallery:** **A** plays, **Y** offers the recording to the phone, **X** deletes. **SELECT** marks several: **A** marks,
+  **Y** marks all, **X** deletes the marked ones after asking once.
+- **Player:** **A** pauses, ← → skip 10 seconds, ↑ ↓ a minute, **L** / **R** open the previous and next recording, **Y**
+  turns the sound off. The bar can be dragged.
+- **Settings:** one list; the top screen explains the row that is selected.
+
+## From Rosalina
+
+With [Luma3DS v13.6Y](https://github.com/Yu08083/Luma3DS-13.4Y) ver.y23 or newer, Rosalina's **SD recording...** starts and
+saves a recording inside a game, changes the screens, frame rate, quality, sound and Replay, and saves the last 30
+seconds. Settings changed during a recording apply from the next one. Other Luma3DS versions run the recorder as usual,
+without this menu.
 
 ## Getting recordings off the console
 
@@ -117,5 +136,4 @@ they start and when they close. A New 3DS does not restart for them.
 ## Removing it
 
 Settings → App → **Uninstall recorder** removes the recorder, its settings and logs, and the app itself. Recordings
-stay unless you tick the box. The Launch On Startup file goes too, and so does the statistics ID. Luma settings are not
-changed.
+stay unless you tick the box. The Launch On Startup file goes too. Luma settings are not changed.

@@ -64,8 +64,8 @@ void app_log(const char *fmt, ...)
 
 const char *app_about(void) { return g_about; }
 
-static AppConsole g_console;
-const AppConsole *app_console(void) { return &g_console; }
+static int g_systemLanguage = -1;
+int app_system_language(void) { return g_systemLanguage; }
 
 void app_log_start(void)
 {
@@ -97,14 +97,7 @@ void app_log_start(void)
              (unsigned long)GET_VERSION_MAJOR(fv), (unsigned long)GET_VERSION_MINOR(fv),
              (unsigned long)GET_VERSION_REVISION(fv), (unsigned long)(__ctru_heap_size / 1024),
              (unsigned long)(linearSpaceFree() / 1024));
-    snprintf(g_console.model, sizeof(g_console.model), "%s", model < 6 ? models[model] : "unknown");
-    snprintf(g_console.region, sizeof(g_console.region), "%s", region < 7 ? regions[region] : "unknown");
-    snprintf(g_console.sysLang, sizeof(g_console.sysLang), "%s", lang < 12 ? langs[lang] : "");
-    g_console.sysLangId = lang < 12 ? lang : -1;
-    snprintf(g_console.luma, sizeof(g_console.luma), "%lu.%lu.%lu", (unsigned long)(luma >> 16),
-             (unsigned long)(luma >> 8 & 0xFF), (unsigned long)(luma & 0xFF));
-    snprintf(g_console.kernel, sizeof(g_console.kernel), "%lu.%lu-%lu", (unsigned long)GET_VERSION_MAJOR(kv),
-             (unsigned long)GET_VERSION_MINOR(kv), (unsigned long)GET_VERSION_REVISION(kv));
+    g_systemLanguage = lang < 12 ? lang : -1;
     s64 mhz = 0, l2 = 0; /* New 3DS only (Luma): did the speed-up take? */
     if (R_SUCCEEDED(svcGetSystemInfo(&mhz, 0x10001, 0)) && R_SUCCEEDED(svcGetSystemInfo(&l2, 0x10001, 2))) {
         const size_t n = strlen(g_about);
@@ -726,6 +719,7 @@ bool recorder_uninstall(bool recordings, const char *selfPath)
     RemoveLauncherOrder();
     FSUSER_DeleteFile(g_sd, fsMakePath(PATH_ASCII, REC_CXI_FS));
     FSUSER_DeleteFile(g_sd, fsMakePath(PATH_ASCII, REC_DIR_FS "/config.ini"));
+    FSUSER_DeleteFile(g_sd, fsMakePath(PATH_ASCII, REC_DIR_FS "/config.ini.new"));
     LightLock_Lock(&g_logLock);
     g_logOff = true;
     LightLock_Unlock(&g_logLock);

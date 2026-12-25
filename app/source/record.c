@@ -95,7 +95,7 @@ static void draw_recording(const App *a)
     ui_circle(34, 81, 12 + 3 * pulse, COL_ERR_BG);
     ui_circle(34, 81, 9, COL_REC);
     ui_text(58, 52, 42, FONT_BOLD, COL_TEXT, clock);
-    format_mb(value[0], sizeof(value[0]), a->st.recKb / 1024);
+    format_bytes(value[0], sizeof(value[0]), (u64)a->st.recKb << 10);
     format_rate(value[1], sizeof(value[1]), a->st.recSeconds ? a->st.recKb / a->st.recSeconds : 0);
     snprintf(value[2], sizeof(value[2]), "%lu", a->st.framesTop + a->st.framesBot);
     snprintf(sub, sizeof(sub), T(S_SKIPPED), (unsigned)a->st.dropped);
@@ -126,7 +126,7 @@ static void draw_latest(const App *a)
     format_name(text, sizeof(text), a->files.newest, true);
     ui_text(186, 144, ui_text_size(192, 13, 10, FONT_BOLD, text), FONT_BOLD, COL_TEXT, text);
     char size[24], count[40];
-    format_mb(size, sizeof(size), a->files.newestBytes >> 20);
+    format_bytes(size, sizeof(size), a->files.newestBytes);
     snprintf(text, sizeof(text), "%s · %s", size, i18n_recordings(a->files.count, count, sizeof(count)));
     ui_text_fit(186, 164, 192, 10, FONT_REG, COL_MUTED, text);
     int done = -1;

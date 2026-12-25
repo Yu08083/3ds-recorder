@@ -10,6 +10,7 @@ test: $(TESTS)
 	@python3 recorder_coexist.py
 	@python3 recorder_upgrade.py
 	@python3 recorder_display.py
+	@python3 recorder_options.py
 
 test_bench: test_bench.c ../../libbench/source/bench.c ../../libbench/include/bench.h
 	$(CC) $(CFLAGS) -o $@ test_bench.c ../../libbench/source/bench.c -lm

@@ -274,7 +274,7 @@ static void draw_details(const GalItem *it, float x)
 {
     char length[24], size[24], kind[48], lost[24], about[96];
     const Rect box = {x, 66, 103, 38};
-    format_mb(size, sizeof(size), it->bytes >> 20);
+    format_bytes(size, sizeof(size), it->bytes);
     const char *labels[4] = {T(S_DURATION), T(S_SIZE), T(S_FPS), T(S_DROPPED)}, *values[4] = {length, size, kind, lost};
     const bool ready = it->info && it->readable;
     if (ready) {
@@ -402,7 +402,7 @@ static void draw_row(const App *a, const GalItem *it, int index)
     }
     float room = r.x + r.w - 10 - x;
     draw_state(a, it, r, &room);
-    format_mb(size, sizeof(size), it->bytes >> 20);
+    format_bytes(size, sizeof(size), it->bytes);
     const bool bad = it->info && !it->readable, cut = it->info && it->readable && !it->ended;
     snprintf(text, sizeof(text), "%s%s%s", bad ? T(S_UNREADABLE) : cut ? T(S_GAL_CUT) : it->info && it->clip ? T(S_GAL_CLIP) : "",
              bad || cut || (it->info && it->clip) ? " · " : "", size);
@@ -416,11 +416,11 @@ static void draw_ask(const GalList *l)
     const int marked = g_select ? gal_marked(&bytes) : 0;
     const GalItem *it = &l->items[g_at];
     if (g_select) {
-        format_mb(size, sizeof(size), bytes >> 20);
+        format_bytes(size, sizeof(size), bytes);
         snprintf(title, sizeof(title), T(S_DEL_MANY), (unsigned)marked);
         snprintf(body, sizeof(body), T(S_DEL_MANY_BODY), size);
     } else {
-        format_mb(size, sizeof(size), it->bytes >> 20);
+        format_bytes(size, sizeof(size), it->bytes);
         format_name(when, sizeof(when), it->name, true);
         snprintf(title, sizeof(title), "%s", T(S_DEL_TITLE));
         snprintf(body, sizeof(body), T(S_DEL_BODY), when, size);
@@ -449,7 +449,7 @@ void gallery_bottom(App *a)
         ui_spinner(160, 100, 12, COL_ACCENT);
     u64 bytes = 0;
     const int marked = g_select ? gal_marked(&bytes) : 0;
-    format_mb(size, sizeof(size), (g_select ? bytes : l->bytes) >> 20);
+    format_bytes(size, sizeof(size), g_select ? bytes : l->bytes);
     if (g_select)
         snprintf(text, sizeof(text), T(S_SELECTED), (unsigned)marked, size);
     else if (!format_jobs(text, sizeof(text)))

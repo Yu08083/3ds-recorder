@@ -299,7 +299,7 @@ void uninstall_top(App *a)
 {
     char size[24], count[40], both[80];
     top_title(T(S_UN_EYEBROW), T(S_UN_TITLE));
-    format_mb(size, sizeof(size), a->files.bytes >> 20);
+    format_bytes(size, sizeof(size), a->files.bytes);
     snprintf(both, sizeof(both), "%s · %s", i18n_recordings(a->files.count, count, sizeof(count)), size);
     check_row(58, 0, T(S_UN_MODULE), T(S_UN_MODULE_SUB));
     check_row(92, 0, T(S_UN_SETTINGS), "config.ini, recorder.log");
@@ -313,7 +313,7 @@ void uninstall_bottom(App *a)
     ui_card(10, 28, 300, 176, 12, COL_SURFACE);
     ui_text_wrap_lines(24, 42, 272, 14, FONT_BOLD, COL_TEXT, T(S_UN_ASK), 2);
     ui_text_wrap_lines(24, 66, 272, 11, FONT_REG, COL_SOFT, T(S_UN_ASK_BODY), 3);
-    format_mb(size, sizeof(size), a->files.bytes >> 20);
+    format_bytes(size, sizeof(size), a->files.bytes);
     snprintf(text, sizeof(text), T(S_UN_ALSO), i18n_recordings(a->files.count, count, sizeof(count)), size);
     ui_rrect(TICK.x + 6, TICK.y + 6, 18, 18, 5, a->deleteRecordings ? COL_DANGER : COL_TRACK);
     if (a->deleteRecordings)

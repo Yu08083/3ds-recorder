@@ -742,28 +742,23 @@ static void SaveOptions(void)
         [YU_REC_OPT_SCREENS] = {"both", "top", "bottom"}, [YU_REC_OPT_LOSSLESS] = {"auto", "lossless"},
         [YU_REC_OPT_AUDIO] = {"off", "on"}, [YU_REC_OPT_LED] = {"off", "solid", "pulse"}, [YU_REC_OPT_REPLAY] = {"off", "on"},
     };
+    u32 pending[YU_REC_OPT_COUNT];
+    for (u32 i = 0; i < YU_REC_OPT_COUNT; i++)
+        pending[i] = __atomic_exchange_n(&g_control.pending[i], 0, __ATOMIC_SEQ_CST);
     char *text = malloc(2 * CONFIG_TEXT_MAX);
-    if (!text)
-        return;
-    char *next = text + CONFIG_TEXT_MAX;
-    long length = ConfigText_Read(CONFIG_SD, text, CONFIG_TEXT_MAX);
+    long length = text ? ConfigText_Read(CONFIG_SD, text, CONFIG_TEXT_MAX) : -1;
     if (!length)
         length = snprintf(text, CONFIG_TEXT_MAX, "%s", CONFIG_DEFAULTS);
-    bool changed = false;
     for (u32 i = 0; i < YU_REC_OPT_COUNT && length > 0; i++) {
-        const u32 pending = __atomic_exchange_n(&g_control.pending[i], 0, __ATOMIC_SEQ_CST);
-        if (!pending)
+        if (!pending[i])
             continue;
-        char number[12];
-        snprintf(number, sizeof(number), "%lu", pending - 1);
-        const size_t size = ConfigText_Set(text, names[i], words[i][0] ? words[i][pending - 1] : number, next, CONFIG_TEXT_MAX);
-        if (!size)
-            break;
-        length = (long)size;
-        memcpy(text, next, size + 1);
-        changed = true;
+        char number[12], *next = text + CONFIG_TEXT_MAX;
+        snprintf(number, sizeof(number), "%lu", (unsigned long)pending[i] - 1);
+        length = (long)ConfigText_Set(text, names[i], words[i][0] ? words[i][pending[i] - 1] : number, next, CONFIG_TEXT_MAX);
+        if (length > 0)
+            memcpy(text, next, (size_t)length + 1);
     }
-    if (length <= 0 || (changed && !ConfigText_Write(CONFIG_SD, text, (size_t)length)))
+    if (length <= 0 || !ConfigText_Write(CONFIG_SD, text, (size_t)length))
         Log("settings from the menu: config.ini could not be written");
     free(text);
 }
@@ -6151,7 +6146,7 @@ int main(void)
     svcGetSystemInfo(&luma, 0x10000, 0);
     svcGetSystemInfo(&n3ds, 0x10000, 0x201);
     const u32 kv = osGetKernelVersion();
-    Log("recorder started (build " __DATE__ " " __TIME__ ", %s, Luma %lu.%lu.%lu, kernel %lu.%lu-%lu, hotkey mask %03lX, "
+    Log("recorder started (" REC_MODULE_VERSION ", %s, Luma %lu.%lu.%lu, kernel %lu.%lu-%lu, hotkey mask %03lX, "
         "fps %lu, screens %s, audio %s, file limit %lu MB, SYSTEM free %lu KB, SD free %lu MB, converter on core %d, "
         "FS priority %ld -> %ld%s%s)",
         n3ds ? "New 3DS" : "Old 3DS", (u32)(luma >> 24) & 0xFF, (u32)(luma >> 16) & 0xFF, (u32)(luma >> 8) & 0xFF,

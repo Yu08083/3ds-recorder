@@ -423,7 +423,7 @@ void app_init(App *a, const char *selfPath)
         app_run(a, ACT_START);
     }
     if (!a->cfg.guideSeen && !a->cfg.langSet) {
-        a->cfg.lang = i18n_lang_from_system(app_console()->sysLangId);
+        a->cfg.lang = i18n_lang_from_system(app_system_language());
         i18n_set_lang(a->cfg.lang);
         language_open(a, true);
     } else if (!a->cfg.guideSeen)

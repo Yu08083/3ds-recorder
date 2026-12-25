@@ -109,7 +109,7 @@ EU-N3DS = https://www.nintendo.com/eu/media/downloads/support_1/new_nintendo_3ds
 
 Recorder: *Gravador*. Replay (30 s): *Replay (30 s)* or *Repetição (30 s)*. Launch On Startup: *Iniciar ao ligar*.
 Convert To MP4: *Converter para MP4*. Work With Lid Closed: *Funcionar com o console fechado*.
-Share Statistics: *Compartilhar estatísticas*. Gallery: *Galeria*. Download: *Baixar*.
+Gallery: *Galeria*. Download: *Baixar*.
 Settings: *Configurações*. Help: *Ajuda*. "Ready for download": *Pronto para baixar*.
 
 ## App terms (as translated)
@@ -117,7 +117,7 @@ Settings: *Configurações*. Help: *Ajuda*. "Ready for download": *Pronto para b
 Final wording in `app/source/lang/pt.c` and the phone page (`build/i18n/web-pt.js`). Labels (buttons, rows,
 paths after →) are in sentence case as on screen; in running text a feature that is also a plain noun phrase
 goes lowercase with its article (*o gravador*, *a repetição*, *o início automático*). A switch named as a
-control in a sentence is quoted: *desative “Gravador” no painel*, *ative “Repetição 30 s”*. Address: *você*
+control in a sentence is quoted: *desative “Gravador” na primeira aba*, *ative “Repetição 30 s”*. Address: *você*
 imperatives everywhere (*aperte*, *toque em*, *abra*, *segure*).
 
 | English | Portuguese (BR) | note |
@@ -127,7 +127,6 @@ imperatives everywhere (*aperte*, *toque em*, *abra*, *segure*).
 | Launch On Startup | **Início automático** (*o início automático*) | noun form fits every sentence |
 | Convert To MP4 · Automatically · On Download | **Converter para MP4** · **Automático** · **Ao baixar** | |
 | Work With Lid Closed | **Funcionar com o console fechado** | the lid = *fechar o console* (term 5) |
-| Share Statistics | **Compartilhar estatísticas** | |
 | Gallery | **Galeria** | |
 | Download (tile, hint) | **Baixar**; noun *download* (*Download para o celular*) | |
 | Settings (the app's screen) | **Configurações** | console's: *Configuração do console* |
@@ -146,7 +145,7 @@ imperatives everywhere (*aperte*, *toque em*, *abra*, *segure*).
 | Saving clip | **Salvando clipe** | |
 | Cut off (power or a crash) | **Interrompida (falta de energia ou falha)** | |
 | Lossless / Auto / Standard | **Sem perdas / Auto / Padrão** | |
-| the panel (main screen) | **o painel** | |
+| the first tab (Recording) | **a primeira aba** (Gravação) | |
 | logs / Log for the developer | **registros / Registro para o desenvolvedor** | |
 | delete / uninstall | **apagar / desinstalar** | Nintendo BR *Apagar* |
 | computer / phone | **computador / celular** | |

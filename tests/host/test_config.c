@@ -62,7 +62,12 @@ int main(void)
     assert(!chmod(dir, 0500));
     if (geteuid())
         assert(!ConfigText_Write(path, "a=4\n", 4) && ConfigText_Read(path, text, sizeof(text)) == 4 && !strcmp(text, "a=3\n"));
-    assert(!chmod(dir, 0700) && !remove(path) && !rmdir(dir));
+    char inside[96];
+    snprintf(inside, sizeof(inside), "%s/file", path);
+    assert(!chmod(dir, 0700) && !remove(path) && !mkdir(path, 0700));
+    put(inside, "x");
+    assert(!ConfigText_Write(path, "a=5\n", 4) && access(spare, F_OK) && !access(inside, F_OK));
+    assert(!remove(inside) && !rmdir(path) && !rmdir(dir));
     puts("config text: edit, parse, safe write and recovery passed");
     return 0;
 }

@@ -56,7 +56,7 @@ Primary sources (Nintendo of Europe, German):
 
 Final wording in `app/source/lang/de.c` and the phone page (`build/i18n/web-de.js`). Address: **du** everywhere.
 Quotes „…“; after a colon a full sentence starts with a capital letter. Decimals with a comma (1,5 s), a space
-before % (`%d %%`). A switch named in running text is quoted: *schalte „Rekorder“ in der Übersicht aus*.
+before % (`%d %%`). A switch named in running text is quoted: *schalte „Rekorder“ im ersten Tab aus*.
 Progress states use the short first-person form common in German UIs: *Speichere…, Starte…, Lösche…*.
 
 | English | German | note |
@@ -66,7 +66,6 @@ Progress states use the short first-person form common in German UIs: *Speichere
 | Launch On Startup | **Autostart** (der) | |
 | Convert To MP4 · Automatically · On Download | **In MP4 umwandeln** · **Automatisch** · **Beim Download** | convert = *umwandeln*; *Umwandlung %d %%*, *Nicht umwandelbar* |
 | Work With Lid Closed | **Zugeklappt weiterarbeiten** | lid: *die Konsole zuklappen / aufklappen* |
-| Share Statistics | **Statistiken teilen** | |
 | Gallery | **Galerie** | |
 | Download (tile, key hint) | **Herunterladen**; noun *Download* | *Bereit zum Download* |
 | Settings (the app's screen) | **Einstellungen** | console's: *Systemeinstellungen* |
@@ -83,7 +82,7 @@ Progress states use the short first-person form common in German UIs: *Speichere
 | Saving clip | **Speichere Clip** | |
 | Cut off (power or a crash) | **Abgebrochen (Ausschalten oder Absturz)** | |
 | Lossless / Auto | **Verlustfrei / Auto** | |
-| the panel (main screen) | **die Übersicht** | |
+| the first tab (Recording) | **der erste Tab** (Aufnahme) | |
 | logs / Log for the developer | **Protokolle / Protokoll für den Entwickler** | |
 | delete / uninstall | **löschen / deinstallieren** | |
 | computer / phone | **Computer / Handy** | |

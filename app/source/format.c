@@ -18,6 +18,16 @@ void format_mb(char *out, size_t size, u64 mb)
         snprintf(out, size, "%lu %s", (u32)mb, T(S_MB));
 }
 
+void format_bytes(char *out, size_t size, u64 bytes)
+{
+    const u64 half = 1 << 19;
+    const u32 tenths = (u32)((bytes * 10 + half) >> 20);
+    if (tenths >= 100)
+        format_mb(out, size, (bytes + half) >> 20);
+    else
+        snprintf(out, size, "%lu%c%lu %s", tenths / 10, i18n_decimal(), tenths % 10, T(S_MB));
+}
+
 void format_rate(char *out, size_t size, u32 kb)
 {
     snprintf(out, size, "≈ %lu%c%lu %s", kb / 1024, i18n_decimal(), kb % 1024 * 10 / 1024, T(S_MBS));

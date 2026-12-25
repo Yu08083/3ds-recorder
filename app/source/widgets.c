@@ -60,7 +60,7 @@ void button(Rect r, const char *label, ButtonStyle style, bool focused)
 void stat_card(Rect r, const char *label, const char *value, const char *sub)
 {
     ui_card(r.x, r.y, r.w, r.h, 8, COL_SURFACE);
-    ui_text_fit(r.x + 8, r.y + 6, r.w - 14, 9.5f, FONT_REG, COL_MUTED, label);
+    ui_text_fit(r.x + 8, r.y + 6, r.w - 14, ui_text_size(r.w - 14, 9.5f, 7.5f, FONT_REG, label), FONT_REG, COL_MUTED, label);
     const float px = ui_text_size(r.w - 14, 14, 9, FONT_BOLD, value);
     ui_text(r.x + 8, r.y + 18 + (14 - px) * 0.6f, px, FONT_BOLD, COL_TEXT, value);
     if (sub)

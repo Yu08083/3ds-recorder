@@ -25,7 +25,7 @@ Sleep Mode, SD card…). Luma3DS, Rosalina, homebrew terms stay as the 3DS homeb
    abbreviation there (French Mo/Go, Ukrainian МБ/ГБ), and the same inside sentences. Decimal numbers: the app writes
    the language's separator itself; inside texts write it the same way (1,5 s).
 5. Feature names are translated once and then used the same everywhere: Recorder, Replay (30 s), Launch On
-   Startup, Convert To MP4, Work With Lid Closed, Share Statistics, Gallery, Download, Settings, Help.
+   Startup, Convert To MP4, Work With Lid Closed, Gallery, Download, Settings, Help.
 6. English captions are Title Case; other languages use their own convention (sentence case in most; German
    capitalises nouns anyway).
 7. Typography of the language: its quotation marks, its spacing before punctuation (French: a no-break space,

@@ -82,7 +82,6 @@ Applet names checked against [X]: 網路瀏覽器, 遊戲手記, 朋友名單, �
 | Launch On Startup | **開機自動啟動** | |
 | Convert To MP4 · Automatically · On Download | **轉換為 MP4** · **自動** · **下載時** | converting: 轉換中 %d%% |
 | Work With Lid Closed | **合上主機時繼續處理** | the lid = 合上主機 ([X] term 5) |
-| Share Statistics | **分享統計資料** | |
 | Gallery | **圖庫** | |
 | Download (tile, hint) | **下載** | Ready for download: 可以下載 |
 | Settings (app) / System Settings (console) | **設定** / **主機設定** | |
@@ -90,7 +89,7 @@ Applet names checked against [X]: 網路瀏覽器, 遊戲手記, 朋友名單, �
 | Help / How to use | **說明** / **使用方式** | |
 | this app | **本軟體** | phone apps: 應用程式 |
 | applets | **HOME 選單的功能** | Help 10 title: HOME 選單功能與暫停 |
-| the panel (main screen) | **主畫面** | |
+| the first tab (Recording) | **第一個分頁**（錄影） | |
 | hotkey(s) | **快捷鍵** | the combination being set: 按鍵組合 |
 | LED | **指示燈** | Pulse / Solid / Off: **呼吸 / 恆亮 / 關閉**; breathes red: 以紅色呼吸閃爍; blinks green twice: 綠色閃爍兩次; glows blue: 亮起藍色; faint blue: 微弱藍色 |
 | frame rate / frames / skipped | **影格率** / **影格** / **略過** | Bottom Screen FPS: 下螢幕影格率; As top: 同上螢幕 |
