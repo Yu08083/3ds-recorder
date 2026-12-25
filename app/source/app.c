@@ -285,7 +285,7 @@ static void want_update(App *a)
         a->wantSent = recorder_command(on ? REC_CMD_START : REC_CMD_STOP);
         if (on)
             a->wantUntil = a->frame + 60 * 5;
-    } else if (a->frame > a->wantUntil || state == REC_STATE_ERROR || state == REC_STATE_EXITED) {
+    } else if (a->frame > a->wantUntil + (state == REC_STATE_STARTING ? 60 * 110 : 0) || state == REC_STATE_ERROR || state == REC_STATE_EXITED) {
         app_say(a, T(!a->st.readable || !a->wantSent ? S_MSG_NO_ANSWER : on ? S_MSG_REC_FAILED : S_MSG_NO_ANSWER));
         a->want = WANT_NONE;
     }

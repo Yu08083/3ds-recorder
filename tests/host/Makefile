@@ -11,6 +11,7 @@ test: $(TESTS)
 	@python3 recorder_upgrade.py
 	@python3 recorder_display.py
 	@python3 recorder_options.py
+	@python3 recorder_quiesce.py
 
 test_bench: test_bench.c ../../libbench/source/bench.c ../../libbench/include/bench.h
 	$(CC) $(CFLAGS) -o $@ test_bench.c ../../libbench/source/bench.c -lm
