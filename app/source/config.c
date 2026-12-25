@@ -1,38 +1,9 @@
 #include "config.h"
 
-#include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
-#include <strings.h>
 #include <sys/stat.h>
 
-/* The module writes the same text when the file is missing (sysmod LoadConfig). */
-static const char DEFAULTS[] = "; 3DS Recorder settings (read when the recorder starts)\n"
-                               "; hotkey: buttons joined by +  (A B X Y L R START SELECT UP DOWN LEFT RIGHT)\n"
-                               "hotkey=R+SELECT\n"
-                               "; fps: 30, 20 or 15\n"
-                               "fps=30\n"
-                               "; screens: both, top or bottom\n"
-                               "screens=both\n"
-                               "; quality: auto or lossless\n"
-                               "quality=auto\n"
-                               "; led: pulse, solid or off\n"
-                               "led=pulse\n"
-                               "; audio: on or off\n"
-                               "audio=on\n";
-
-#define MAX_FILE 4096
-
-static size_t ReadAll(char *buf, size_t cap)
-{
-    FILE *f = fopen(CONFIG_PATH, "r");
-    if (!f)
-        return 0;
-    size_t n = fread(buf, 1, cap - 1, f);
-    fclose(f);
-    buf[n] = 0;
-    return n;
-}
+#include "../../sysmod/source/config_text.h"
 
 void config_load(Config *c)
 {
@@ -51,22 +22,12 @@ void config_load(Config *c)
     c->autostart = false;
     c->lidWork = true;
     c->mp4Slices = true;
-    c->stats = true;
     snprintf(c->replayHotkey, sizeof(c->replayHotkey), "X+SELECT");   /* the module's default too */
-    static char buf[MAX_FILE];
-    if (!ReadAll(buf, sizeof(buf)))
+    static char text[CONFIG_TEXT_MAX];
+    char *cursor = text, *line, *v;
+    if (ConfigText_Read(CONFIG_PATH, text, sizeof(text)) <= 0)
         return;
-    for (char *line = strtok(buf, "\n"); line; line = strtok(NULL, "\n")) {
-        while (*line == ' ' || *line == '\t')
-            line++;
-        if (*line == ';' || *line == '#')
-            continue;
-        char *eq = strchr(line, '=');
-        if (!eq)
-            continue;
-        *eq = 0;
-        char *v = eq + 1;
-        v[strcspn(v, "\r ;#")] = 0;
+    while (ConfigText_Next(&cursor, &line, &v)) {
         if (strcasecmp(line, "fps") == 0) {
             int fps = atoi(v);
             if (fps == 30 || fps == 20 || fps == 15)
@@ -98,8 +59,6 @@ void config_load(Config *c)
             c->autostart = strcasecmp(v, "on") == 0;
         else if (strcasecmp(line, "lid_work") == 0)
             c->lidWork = strcasecmp(v, "off") != 0;
-        else if (strcasecmp(line, "stats") == 0)
-            c->stats = strcasecmp(v, "off") != 0;
         else if (strcasecmp(line, "mp4_threads") == 0)
             c->mp4Slices = strcmp(v, "1") != 0;
         else if (strcasecmp(line, "replay_hotkey") == 0 && *v)
@@ -111,42 +70,14 @@ void config_load(Config *c)
 
 bool config_set(const char *key, const char *value)
 {
-    static char in[MAX_FILE], out[MAX_FILE + 128];
-    size_t n = ReadAll(in, sizeof(in));
-    if (!n) {
+    static char in[CONFIG_TEXT_MAX], out[CONFIG_TEXT_MAX];
+    const long length = ConfigText_Read(CONFIG_PATH, in, sizeof(in));
+    if (length < 0)
+        return false;
+    if (!length) {
         mkdir("sdmc:/3ds", 0777);
         mkdir("sdmc:/3ds/recorder", 0777);
-        snprintf(in, sizeof(in), "%s", DEFAULTS);
-        n = strlen(in);
     }
-    size_t o = 0, klen = strlen(key);
-    bool done = false;
-    const char *p = in;
-    while (*p) {
-        const char *end = strchr(p, '\n');
-        size_t len = end ? (size_t)(end - p) + 1 : strlen(p);
-        const char *q = p;
-        while (*q == ' ' || *q == '\t')
-            q++;
-        const bool match = strncasecmp(q, key, klen) == 0 && (q[klen] == '=' || q[klen] == ' ');
-        if (match && !done) {
-            o += (size_t)snprintf(out + o, sizeof(out) - o, "%s=%s\n", key, value);
-            done = true;
-        } else if (!match && o + len < sizeof(out)) {
-            memcpy(out + o, p, len);
-            o += len;
-        }
-        p += len;
-    }
-    if (!done) {
-        if (o && out[o - 1] != '\n' && o + 1 < sizeof(out))
-            out[o++] = '\n';
-        o += (size_t)snprintf(out + o, sizeof(out) - o, "%s=%s\n", key, value);
-    }
-    FILE *f = fopen(CONFIG_PATH, "w");
-    if (!f)
-        return false;
-    const bool ok = fwrite(out, 1, o, f) == o;
-    fclose(f);
-    return ok;
+    const size_t size = ConfigText_Set(length ? in : CONFIG_DEFAULTS, key, value, out, sizeof(out));
+    return size && ConfigText_Write(CONFIG_PATH, out, size);
 }

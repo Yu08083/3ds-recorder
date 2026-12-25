@@ -107,8 +107,11 @@ bool ui_set_script(Script s)
 
 void ui_base_font(bool on) { base_only = on; }
 
+static void unit_init(void);
+
 bool ui_init(void)
 {
+    unit_init();
     base[FONT_REG] = C2D_FontLoad("romfs:/font/inter_500.bcfnt");
     base[FONT_BOLD] = C2D_FontLoad("romfs:/font/inter_700.bcfnt");
     text_buf = C2D_TextBufNew(TEXT_BUF_GLYPHS);
@@ -147,15 +150,14 @@ float ui_text_width(float px, FontWeight weight, const char *str)
 float ui_text(float x, float y, float px, FontWeight weight, u32 color, const char *str)
 {
     C2D_Text text;
-    float w = 0, h = 0, dy = 0;
+    float dy = 0;
     const float s = px / FONT_EM * font_adj(font_of(weight), &dy);
     if (!parse(&text, weight, str))
         return 0;
-    C2D_TextGetDimensions(&text, s, s, &w, &h);
     /* one depth for everything (UI_DEPTH): text at 0.5 over shapes at 0.3 won the depth test
        against a scrim drawn later, and the white Start button showed through behind its label */
     C2D_DrawText(&text, C2D_WithColor, x, y + TEXT_NUDGE * px / 12 - dy * px / FONT_EM, UI_DEPTH, s, s, color);
-    return w;
+    return ui_text_width(px, weight, str);
 }
 
 float ui_text_center(float cx, float y, float px, FontWeight weight, u32 color, const char *str)
@@ -247,6 +249,34 @@ float ui_text_wrap_height(float width, float px, FontWeight weight, const char *
     return wrap(0, 0, width, px, weight, 0, str, false, 0);
 }
 
+int ui_text_lines(float width, float px, FontWeight weight, const char *str)
+{
+    int lines = 0;
+    for (const char *next; *str; str = next, lines++)
+        text_line(str, width * FONT_EM / px, char_width, (void *)(uintptr_t)weight, &next, NULL);
+    return lines;
+}
+
+void ui_text_page(float x, float y, float width, float px, FontWeight weight, u32 color, const char *str, int first, int count)
+{
+    char line[256];
+    for (const char *next; *str && first + count > 0; str = next, first--) {
+        size_t n = text_line(str, width * FONT_EM / px, char_width, (void *)(uintptr_t)weight, &next, NULL);
+        if (first > 0)
+            continue;
+        n = n < sizeof(line) ? n : sizeof(line) - 1;
+        memcpy(line, str, n);
+        line[n] = 0;
+        ui_text(x, y - first * px * LINE_HEIGHT, px, weight, color, line);
+    }
+}
+
+float ui_text_size(float width, float px, float least, FontWeight weight, const char *str)
+{
+    const float natural = ui_text_width(px, weight, str);
+    return natural <= width ? px : fmaxf(least, px * width / natural);
+}
+
 /* ---------------------------------------------------------------- shapes */
 
 void ui_rect(float x, float y, float w, float h, u32 color)
@@ -254,34 +284,39 @@ void ui_rect(float x, float y, float w, float h, u32 color)
     C2D_DrawRectSolid(x, y, UI_DEPTH, w, h, color);
 }
 
-/* A fan of triangles, not C2D_DrawCircleSolid: Azahar (2126.2, Vulkan and OpenGL alike) draws
- * no citro2d circles at all, and the screens are checked there before a console. */
-void ui_circle(float cx, float cy, float r, u32 color)
+#define TURN 64
+static float unit_x[TURN + 1], unit_y[TURN + 1];
+
+static void unit_init(void)
 {
-    int segments = r < 4 ? 12 : r < 12 ? 20 : 32;
-    float px = cx + r, py = cy;
-    for (int i = 1; i <= segments; i++) {
-        float a = 2 * (float)M_PI * i / segments;
-        float x = cx + cosf(a) * r, y = cy + sinf(a) * r;
-        C2D_DrawTriangle(cx, cy, color, px, py, color, x, y, color, UI_DEPTH);
-        px = x;
-        py = y;
+    for (int i = 0; i <= TURN; i++) {
+        unit_x[i] = cosf(2 * (float)M_PI * i / TURN);
+        unit_y[i] = sinf(2 * (float)M_PI * i / TURN);
     }
 }
 
-/* A quarter of a disc, as a fan: the corners of a rounded rectangle. */
-static void quarter(float cx, float cy, float r, float from, u32 color)
+static void fan(float cx, float cy, float r, int from, int to, int step, u32 color)
 {
-    int segments = r < 4 ? 3 : r < 12 ? 5 : 8;
-    float px = cx + cosf(from) * r, py = cy + sinf(from) * r;
-    for (int i = 1; i <= segments; i++) {
-        float a = from + (float)M_PI / 2 * i / segments;
-        float x = cx + cosf(a) * r, y = cy + sinf(a) * r;
-        C2D_DrawTriangle(cx, cy, color, px, py, color, x, y, color, UI_DEPTH);
-        px = x;
-        py = y;
+    for (int i = from; i < to; i += step)
+        C2D_DrawTriangle(cx, cy, color, cx + unit_x[i] * r, cy + unit_y[i] * r, color, cx + unit_x[i + step] * r, cy + unit_y[i + step] * r,
+                         color, UI_DEPTH);
+}
+
+static void band(float cx, float cy, float outer, float inner, int from, int to, int step, u32 color)
+{
+    for (int i = from; i < to; i += step) {
+        const int k = i & (TURN - 1), n = k + step;
+        const float x0 = unit_x[k], y0 = unit_y[k], x1 = unit_x[n], y1 = unit_y[n];
+        C2D_DrawTriangle(cx + x0 * outer, cy + y0 * outer, color, cx + x1 * outer, cy + y1 * outer, color, cx + x0 * inner, cy + y0 * inner, color, UI_DEPTH);
+        C2D_DrawTriangle(cx + x1 * outer, cy + y1 * outer, color, cx + x1 * inner, cy + y1 * inner, color, cx + x0 * inner, cy + y0 * inner, color, UI_DEPTH);
     }
 }
+
+static int round_step(float r) { return r < 1.5f ? 8 : r < 6 ? 4 : 2; }
+
+/* A fan of triangles, not C2D_DrawCircleSolid: Azahar (2126.2, Vulkan and OpenGL alike) draws
+ * no citro2d circles at all, and the screens are checked there before a console. */
+void ui_circle(float cx, float cy, float r, u32 color) { fan(cx, cy, r, 0, TURN, round_step(r), color); }
 
 /* Built from pieces that never overlap, so a translucent colour comes out even (the title
  * plate on a banner): full circles at the corners would darken them. */
@@ -294,10 +329,11 @@ void ui_rrect(float x, float y, float w, float h, float r, u32 color)
     ui_rect(x + r, y, w - 2 * r, h, color);
     ui_rect(x, y + r, r, h - 2 * r, color);
     ui_rect(x + w - r, y + r, r, h - 2 * r, color);
-    quarter(x + r, y + r, r, (float)M_PI, color);
-    quarter(x + w - r, y + r, r, (float)M_PI * 1.5f, color);
-    quarter(x + w - r, y + h - r, r, 0, color);
-    quarter(x + r, y + h - r, r, (float)M_PI / 2, color);
+    const int step = round_step(r), turn = TURN / 4;
+    fan(x + r, y + r, r, 2 * turn, 3 * turn, step, color);
+    fan(x + w - r, y + r, r, 3 * turn, TURN, step, color);
+    fan(x + w - r, y + h - r, r, 0, turn, step, color);
+    fan(x + r, y + h - r, r, turn, 2 * turn, step, color);
 }
 
 /* A surface with a one-pixel lighter edge: dark-on-dark cards need it on the TN panels. */
@@ -305,41 +341,6 @@ void ui_card(float x, float y, float w, float h, float r, u32 color)
 {
     ui_rrect(x - 0.5f, y - 0.5f, w + 1, h + 1, r + 0.5f, COL_EDGE);
     ui_rrect(x, y, w, h, r, color);
-}
-
-void ui_ring(float cx, float cy, float r_out, float r_in, float fraction, u32 color, u32 track)
-{
-    const int segments = 72;
-    for (int pass = 0; pass < 2; pass++) {
-        float upto = pass == 0 ? 1.0f : fraction;
-        u32 c = pass == 0 ? track : color;
-        int n = (int)ceilf(segments * upto);
-        for (int i = 0; i < n; i++) {
-            float a0 = -M_PI / 2 + 2 * M_PI * i / segments;
-            float a1 = -M_PI / 2 + 2 * M_PI * fminf((i + 1.0f) / segments, upto);
-            float x0o = cx + cosf(a0) * r_out, y0o = cy + sinf(a0) * r_out;
-            float x1o = cx + cosf(a1) * r_out, y1o = cy + sinf(a1) * r_out;
-            float x0i = cx + cosf(a0) * r_in, y0i = cy + sinf(a0) * r_in;
-            float x1i = cx + cosf(a1) * r_in, y1i = cy + sinf(a1) * r_in;
-            C2D_DrawTriangle(x0o, y0o, c, x1o, y1o, c, x0i, y0i, c, UI_DEPTH);
-            C2D_DrawTriangle(x1o, y1o, c, x1i, y1i, c, x0i, y0i, c, UI_DEPTH);
-        }
-    }
-}
-
-/* One corner of a frame: a quarter ring from `from` radians, centred on (cx, cy). */
-static void corner(float cx, float cy, float r_out, float r_in, float from, u32 color)
-{
-    const int segments = 8;
-    for (int i = 0; i < segments; i++) {
-        float a0 = from + (float)M_PI / 2 * i / segments, a1 = from + (float)M_PI / 2 * (i + 1) / segments;
-        float x0o = cx + cosf(a0) * r_out, y0o = cy + sinf(a0) * r_out;
-        float x1o = cx + cosf(a1) * r_out, y1o = cy + sinf(a1) * r_out;
-        float x0i = cx + cosf(a0) * r_in, y0i = cy + sinf(a0) * r_in;
-        float x1i = cx + cosf(a1) * r_in, y1i = cy + sinf(a1) * r_in;
-        C2D_DrawTriangle(x0o, y0o, color, x1o, y1o, color, x0i, y0i, color, UI_DEPTH);
-        C2D_DrawTriangle(x1o, y1o, color, x1i, y1i, color, x0i, y0i, color, UI_DEPTH);
-    }
 }
 
 void ui_frame(float x, float y, float w, float h, float r, float t, u32 color)
@@ -354,10 +355,11 @@ void ui_frame(float x, float y, float w, float h, float r, float t, u32 color)
     ui_rect(x + r, y + h - t, w - 2 * r, t, color);
     ui_rect(x, y + r, t, h - 2 * r, color);
     ui_rect(x + w - t, y + r, t, h - 2 * r, color);
-    corner(x + r, y + r, r, r - t, (float)M_PI, color);
-    corner(x + w - r, y + r, r, r - t, (float)M_PI * 1.5f, color);
-    corner(x + w - r, y + h - r, r, r - t, 0, color);
-    corner(x + r, y + h - r, r, r - t, (float)M_PI / 2, color);
+    const int step = round_step(r), turn = TURN / 4;
+    band(x + r, y + r, r, r - t, 2 * turn, 3 * turn, step, color);
+    band(x + w - r, y + r, r, r - t, 3 * turn, TURN, step, color);
+    band(x + w - r, y + h - r, r, r - t, 0, turn, step, color);
+    band(x + r, y + h - r, r, r - t, turn, 2 * turn, step, color);
 }
 
 /* ---------------------------------------------------------------- icons */
@@ -385,11 +387,12 @@ static void poly(const Pen *p, const float *pts, int n, bool closed)
 
 static void arc(const Pen *p, float cx, float cy, float r, float from_deg, float to_deg)
 {
-    const int steps = 18;
-    for (int i = 0; i < steps; i++) {
-        float a0 = (from_deg + (to_deg - from_deg) * i / steps) * (float)M_PI / 180;
-        float a1 = (from_deg + (to_deg - from_deg) * (i + 1) / steps) * (float)M_PI / 180;
-        line(p, cx + cosf(a0) * r, cy + sinf(a0) * r, cx + cosf(a1) * r, cy + sinf(a1) * r);
+    const float x = p->x + cx * p->k, y = p->y + cy * p->k, rr = r * p->k, t = p->thick / 2;
+    const int step = round_step(rr), from = (int)lroundf(from_deg * TURN / 360 / step) * step, to = (int)lroundf(to_deg * TURN / 360 / step) * step;
+    band(x, y, rr + t, rr - t, from, to, step, p->color);
+    for (int i = 0; i < 2 && to - from < TURN; i++) {
+        const int end = (i ? to : from) & (TURN - 1);
+        ui_circle(x + unit_x[end] * rr, y + unit_y[end] * rr, t, p->color);
     }
 }
 
@@ -483,6 +486,29 @@ void ui_icon(Icon icon, float cx, float cy, float size, u32 color)
         }
         break;
     }
+    case ICON_RECORD:
+        arc(&p, 12, 12, 9, 0, 360);
+        ui_circle(cx, cy, 5 * p.k, color);
+        break;
+    case ICON_HELP:
+        arc(&p, 12, 12, 9, 0, 360);
+        arc(&p, 12, 9.6f, 2.7f, 180, 380);
+        line(&p, 14.5f, 10.5f, 12, 13);
+        ui_circle(cx, p.y + 16.6f * p.k, p.thick * 0.7f, color);
+        break;
+    case ICON_PREV_FILE:
+    case ICON_NEXT_FILE: {
+        const float d = icon == ICON_NEXT_FILE ? 1 : -1;
+        C2D_DrawTriangle(p.x + (12 - 6 * d) * p.k, p.y + 6 * p.k, color, p.x + (12 - 6 * d) * p.k, p.y + 18 * p.k, color,
+                         p.x + (12 + 4 * d) * p.k, p.y + 12 * p.k, color, UI_DEPTH);
+        ui_rect(p.x + (12 + 5.5f * d - 1.2f) * p.k, p.y + 6 * p.k, 2.4f * p.k, 12 * p.k, color);
+        break;
+    }
+    case ICON_REPEAT:
+        arc(&p, 12, 12, 7.5f, -50, 230);
+        C2D_DrawTriangle(p.x + 4.2f * p.k, p.y + 2.8f * p.k, color, p.x + 11.4f * p.k, p.y + 4.6f * p.k, color,
+                         p.x + 5.6f * p.k, p.y + 9.8f * p.k, color, UI_DEPTH);
+        break;
     case ICON_TRASH: {
         const float can[] = {6, 7, 7, 20, 17, 20, 18, 7};
         const float lid[] = {9, 7, 9, 4, 15, 4, 15, 7};
@@ -508,29 +534,29 @@ void ui_spinner(float cx, float cy, float r, u32 color)
 
 static float key_cap_width(const char *key)
 {
-    return strlen(key) > 1 ? ui_text_width(7, FONT_BOLD, key) + 10 : 15;
+    return strlen(key) > 1 ? ui_text_width(8, FONT_BOLD, key) + 10 : 15;
 }
 
 float ui_key_hint_width(const char *key, const char *label)
 {
-    return key_cap_width(key) + 4 + ui_text_width(9, FONT_REG, label);
+    return key_cap_width(key) + 5 + ui_text_width(10, FONT_REG, label);
 }
 
 float ui_key_hint(float x, float y, const char *key, const char *label)
 {
     float h = 15;
     float w = key_cap_width(key);
-    ui_rrect(x, y, w, h, h / 2, COL_SURFACE2);
-    ui_text_center(x + w / 2, y + (strlen(key) > 1 ? 3.5f : 1.5f), strlen(key) > 1 ? 7 : 9, FONT_BOLD, COL_TEXT, key);
-    return w + 4 + ui_text(x + w + 4, y + 1.5f, 9, FONT_REG, COL_MUTED, label);
+    ui_rrect(x, y, w, h, h / 2, COL_TRACK);
+    ui_text_center(x + w / 2, y + (strlen(key) > 1 ? 2.5f : 1.5f), strlen(key) > 1 ? 8 : 9, FONT_BOLD, COL_TEXT, key);
+    return w + 5 + ui_text(x + w + 5, y + 0.8f, 10, FONT_REG, COL_MUTED, label);
 }
 
 /* A key chip as in the design (R, ↓, SELECT): rounded rectangle, label inside. */
 float ui_key_chip(float x, float y, const char *key)
 {
-    float w = ui_text_width(8, FONT_BOLD, key) + 8;
-    ui_rrect(x, y, w, 14, 4, COL_SURFACE2);
-    ui_text(x + 4, y + 1.5f, 8, FONT_BOLD, COL_TEXT, key);
+    const float w = ui_text_width(9, FONT_BOLD, key) + 10;
+    ui_rrect(x, y, w, 15, 4, COL_TRACK);
+    ui_text(x + 5, y + 1.5f, 9, FONT_BOLD, COL_TEXT, key);
     return w;
 }
 
@@ -602,10 +628,20 @@ void ui_flag_sized(float x, float y, float w, int lang)
     }
 }
 
-void ui_toggle(float x, float y, bool on)
+static u32 mix(u32 from, u32 to, float at)
 {
-    ui_rrect(x, y, 32, 18, 9, on ? COL_ACCENT : COL_TRACK);
-    ui_circle(on ? x + 23 : x + 9, y + 9, 7, on ? COL_WHITE : COL_SOFT);
+    u32 out = 0;
+    for (int i = 0; i < 32; i += 8) {
+        const float a = from >> i & 0xFF, b = to >> i & 0xFF;
+        out |= (u32)(a + (b - a) * at) << i;
+    }
+    return out;
+}
+
+void ui_toggle(float x, float y, float at, bool enabled)
+{
+    ui_rrect(x, y, 32, 18, 9, enabled ? mix(COL_TRACK, COL_FILL, at) : COL_SURFACE2);
+    ui_circle(x + 9 + 14 * at, y + 9, 6.5f, enabled ? mix(COL_SOFT, COL_WHITE, at) : COL_FAINT);
 }
 
 void ui_pill(float x, float y, const char *label, u32 fg, u32 bg, bool dot_filled)

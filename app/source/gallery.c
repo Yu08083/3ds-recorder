@@ -18,14 +18,17 @@
 static Thread g_thread;
 static LightLock g_lock;
 static LightEvent g_wake;
-static volatile bool g_quit, g_hold;
+static volatile bool g_quit, g_hold, g_rescan;
+static volatile int g_from;
 
 /* shared with the UI, under g_lock */
 static GalList g_list;
 static GalPreview g_preview;
 static char g_want[32];
-static char g_deleteName[32];
-static bool g_deleteDone, g_deleteOk;
+static char (*g_doomed)[32];
+static int g_doomedCount, g_doomedNext;
+static GalDelete g_delete;
+static u32 g_thumbSerial;
 
 /* the thread's own */
 static u16 *g_frame;               /* one decoded screen, column-major (400 x 240 words) */
@@ -50,14 +53,14 @@ static void to_texture(const u16 *frame, u32 cols, u16 *tex)
     }
 }
 
-/* The top screen shrunk `k` x (400 x 240 -> 400/k x 240/k), box-averaged, into a tiled texture
-   `texW` x `texH`: 8 x for the list (50 x 30), 4 x for the panel's last recording (100 x 60). */
-static void to_thumb(const u16 *frame, u16 *thumb, u32 texW, u32 texH, u32 k)
+/* A screen shrunk `k` x and box-averaged into a tiled texture `texW` wide, on 400/k x 240/k pixels (the
+   bottom one in the middle of them): 4 x for the list, 2 x for the latest recording. */
+static void to_thumb(const u16 *frame, u32 cols, u16 *thumb, u32 texW, u32 texH, u32 k)
 {
+    const u32 n = k * k, left = (400 - cols) / 2 / k;
     memset(thumb, 0, texW * texH * 2);
-    const u32 n = k * k;
     for (u32 ty = 0; ty < 240 / k; ty++)
-        for (u32 tx = 0; tx < 400 / k; tx++) {
+        for (u32 tx = 0; tx < cols / k; tx++) {
             u32 r = 0, g = 0, b = 0;
             for (u32 dx = 0; dx < k; dx++)
                 for (u32 dy = 0; dy < k; dy++) {
@@ -66,7 +69,7 @@ static void to_thumb(const u16 *frame, u16 *thumb, u32 texW, u32 texH, u32 k)
                     g += (v >> 5) & 63;
                     b += v & 31;
                 }
-            thumb[tiled(tx, ty, texW)] = (u16)((r / n) << 11 | (g / n) << 5 | (b / n));
+            thumb[tiled(left + tx, ty, texW)] = (u16)((r / n) << 11 | (g / n) << 5 | (b / n));
         }
 }
 
@@ -209,13 +212,12 @@ static void got_preview(int screen, const u16 *frame, void *thumb)
 {
     to_texture(frame, screen == 0 ? 400 : 320, g_work[screen]);
     if (screen == g_thumbScreen && thumb)
-        to_thumb(frame, thumb, GAL_THUMB_W, GAL_THUMB_H, 8);
+        to_thumb(frame, screen ? 320 : 400, thumb, GAL_THUMB_W, GAL_THUMB_H, 4);
 }
 
 static void got_thumb(int screen, const u16 *frame, void *thumb)
 {
-    (void)screen;
-    to_thumb(frame, thumb, GAL_THUMB_W, GAL_THUMB_H, 8);
+    to_thumb(frame, screen ? 320 : 400, thumb, GAL_THUMB_W, GAL_THUMB_H, 4);
 }
 
 /* The selected recording: g_work[0] / [1] (tiled) and its list thumbnail. */
@@ -227,8 +229,7 @@ static int read_frames(const char *name, int want, u16 *thumb)
 
 static void got_last(int screen, const u16 *frame, void *thumb)
 {
-    (void)screen;
-    to_thumb(frame, thumb, GAL_LAST_W, GAL_LAST_H, 4);
+    to_thumb(frame, screen ? 320 : 400, thumb, GAL_LAST_W, GAL_LAST_H, 2);
 }
 
 bool gal_last_thumb(const char *name, u16 *thumb)
@@ -295,6 +296,16 @@ static void read_list(void)
     if (n)
         qsort(items, n, sizeof(GalItem), cmp_newest);
     LightLock_Lock(&g_lock);
+    for (int i = 0, k = 0; i < g_list.count; i++) {
+        GalItem *old = &g_list.items[i];
+        while (k < n && strcmp(items[k].name, old->name) > 0)
+            k++;
+        if (k < n && strcmp(items[k].name, old->name) == 0 && items[k].bytes == old->bytes)
+            items[k] = *old;
+        else
+            free(old->thumb);
+    }
+    free(g_list.items);
     g_list.items = items;
     g_list.count = n;
     g_list.bytes = bytes;
@@ -313,24 +324,25 @@ static GalItem *find(const char *name)
 
 /* ------------------------------------------------------------------ thread */
 
-static bool do_delete(void)
+static bool delete_file(const char *name)
 {
-    char name[32];
-    LightLock_Lock(&g_lock);
-    snprintf(name, sizeof(name), "%s", g_deleteName);
-    g_deleteName[0] = 0;
-    LightLock_Unlock(&g_lock);
-    if (!name[0])
-        return false;
     prepare_forget(name); /* the MP4 made from it (and a half-made one) goes too */
     char path[96];
     snprintf(path, sizeof(path), REC_FILES_FS "/%s", name);
-    Handle probe = 0;
-    bool ok = R_SUCCEEDED(FSUSER_DeleteFile(recorder_archive(), fsMakePath(PATH_ASCII, path)));
-    if (!ok && R_FAILED(FSUSER_OpenFile(&probe, recorder_archive(), fsMakePath(PATH_ASCII, path), FS_OPEN_READ, 0)))
-        ok = true; /* already gone (deleted twice): that is what was asked */
-    else if (probe)
-        FSFILE_Close(probe);
+    const Result rc = FSUSER_DeleteFile(recorder_archive(), fsMakePath(PATH_ASCII, path));
+    return R_SUCCEEDED(rc) || R_SUMMARY(rc) == RS_NOTFOUND;
+}
+
+static bool do_delete(void)
+{
+    char name[32] = "";
+    LightLock_Lock(&g_lock);
+    if (g_doomedNext < g_doomedCount)
+        snprintf(name, sizeof(name), "%s", g_doomed[g_doomedNext++]);
+    LightLock_Unlock(&g_lock);
+    if (!name[0])
+        return false;
+    const bool ok = delete_file(name);
     LightLock_Lock(&g_lock);
     GalItem *it = ok ? find(name) : NULL;
     if (it) {
@@ -341,8 +353,14 @@ static bool do_delete(void)
         g_list.count--;
         g_list.version++;
     }
-    g_deleteDone = true;
-    g_deleteOk = ok;
+    g_delete.done++;
+    g_delete.failed += !ok;
+    if (g_doomedNext >= g_doomedCount) {
+        g_delete.finished = true;
+        g_doomedCount = g_doomedNext = 0;
+        free(g_doomed);
+        g_doomed = NULL;
+    }
     LightLock_Unlock(&g_lock);
     return true;
 }
@@ -379,6 +397,7 @@ static bool do_preview(void)
     it = find(name);
     if (it && (got & primary) && !it->thumb) {
         it->thumb = thumb;
+        it->thumbId = ++g_thumbSerial;
         thumb = NULL;
         g_list.version++;
     }
@@ -387,24 +406,24 @@ static bool do_preview(void)
     return true;
 }
 
-/* One item still missing its details, then its thumbnail, from the top of the list. */
+/* One item still missing its details or its picture: those on the screen first, then every one's
+   details, then the pictures, from there on and round. */
 static bool do_next_item(void)
 {
+    enum { ROWS = 6 };
     char name[32] = "";
     bool needInfo = false;
     LightLock_Lock(&g_lock);
-    for (int i = 0; i < g_list.count && !name[0]; i++)
-        if (!g_list.items[i].info) {
-            snprintf(name, sizeof(name), "%s", g_list.items[i].name);
-            needInfo = true;
+    const int n = g_list.count, from = n && g_from < n ? g_from : 0;
+    for (int pass = 0; pass < 4 && !name[0]; pass++)
+        for (int i = 0; i < (pass < 2 && n > ROWS ? ROWS : n) && !name[0]; i++) {
+            const GalItem *it = &g_list.items[(from + i) % n];
+            needInfo = !(pass & 1);
+            if (needInfo ? !it->info : it->readable && !it->thumb && !it->thumbFailed)
+                snprintf(name, sizeof(name), "%s", it->name);
         }
-    for (int i = 0; i < g_list.count && !name[0]; i++) {
-        const GalItem *it = &g_list.items[i];
-        if (!it->thumb && !it->thumbFailed && it->readable)
-            snprintf(name, sizeof(name), "%s", it->name);
-    }
     GalItem copy = {0};
-    if (needInfo)
+    if (name[0])
         copy = *find(name);
     LightLock_Unlock(&g_lock);
     if (!name[0])
@@ -430,12 +449,13 @@ static bool do_next_item(void)
         return true;
     }
     u16 *thumb = malloc(GAL_THUMB_W * GAL_THUMB_H * 2);
-    const int got = thumb ? scan_keys(name, 1, g_frame, got_thumb, thumb) : 0;
+    const int want = copy.bottomOnly ? 2 : 1, got = thumb ? scan_keys(name, want, g_frame, got_thumb, thumb) : 0;
     LightLock_Lock(&g_lock);
     GalItem *it = find(name);
-    if (it) {
-        if (got & 1) {
+    if (it && !it->thumb) {
+        if (got & want) {
             it->thumb = thumb;
+            it->thumbId = ++g_thumbSerial;
             thumb = NULL;
         } else
             it->thumbFailed = true;
@@ -449,10 +469,14 @@ static bool do_next_item(void)
 static void thread_main(void *arg)
 {
     (void)arg;
-    read_list();
     while (!g_quit) {
+        if (!g_hold && g_rescan) {
+            g_rescan = false;
+            read_list();
+            continue;
+        }
         /* deleting and the selected preview go first, between the background items */
-        if (!g_hold && (do_delete() || do_preview() || do_next_item()))
+        if (do_delete() || (!g_hold && (do_preview() || do_next_item())))
             continue;
         LightEvent_Wait(&g_wake);
     }
@@ -468,9 +492,11 @@ void gal_start(void)
     LightEvent_Init(&g_wake, RESET_ONESHOT);
     memset(&g_list, 0, sizeof(g_list));
     memset(&g_preview, 0, sizeof(g_preview));
-    g_want[0] = g_deleteName[0] = 0;
-    g_deleteDone = false;
+    memset(&g_delete, 0, sizeof(g_delete));
+    g_want[0] = 0;
+    g_from = 0;
     g_quit = g_hold = false;
+    g_rescan = true;
     g_frame = malloc(400 * 240 * 2);
     g_work[0] = malloc(GAL_TEX_W * GAL_TEX_H * 2);
     g_work[1] = malloc(GAL_TEX_W * GAL_TEX_H * 2);
@@ -488,6 +514,12 @@ void gal_start(void)
         read_list(); /* no thread: at least the list, without details */
 }
 
+void gal_rescan(void)
+{
+    g_rescan = true;
+    LightEvent_Signal(&g_wake);
+}
+
 void gal_stop(void)
 {
     if (g_thread) {
@@ -502,6 +534,9 @@ void gal_stop(void)
     free(g_list.items);
     g_list.items = NULL;
     g_list.count = 0;
+    free(g_doomed);
+    g_doomed = NULL;
+    g_doomedCount = g_doomedNext = 0;
     free(g_frame);
     free(g_work[0]);
     free(g_work[1]);
@@ -526,31 +561,73 @@ void gal_want_preview(const char *name)
         LightEvent_Signal(&g_wake);
 }
 
-void gal_delete(const char *name)
+void gal_look_at(int first)
 {
-    LightLock_Lock(&g_lock);
-    snprintf(g_deleteName, sizeof(g_deleteName), "%s", name);
-    g_deleteDone = false;
-    LightLock_Unlock(&g_lock);
+    if (first == g_from)
+        return;
+    g_from = first;
     LightEvent_Signal(&g_wake);
 }
 
-bool gal_take_deleted(bool *ok)
+void gal_mark(int index, bool on)
+{
+    for (int i = 0; i < g_list.count; i++)
+        if (index < 0 || i == index)
+            g_list.items[i].marked = on;
+}
+
+int gal_marked(u64 *bytes)
+{
+    int n = 0;
+    *bytes = 0;
+    for (int i = 0; i < g_list.count; i++)
+        if (g_list.items[i].marked) {
+            n++;
+            *bytes += g_list.items[i].bytes;
+        }
+    return n;
+}
+
+bool gal_delete(const char *name)
 {
     LightLock_Lock(&g_lock);
-    const bool done = g_deleteDone;
-    if (done) {
-        *ok = g_deleteOk;
-        g_deleteDone = false;
+    u64 bytes;
+    const int n = name ? 1 : gal_marked(&bytes);
+    const bool ok = n && !g_doomed && (g_doomed = malloc((size_t)n * sizeof(*g_doomed)));
+    if (ok) {
+        g_doomedCount = 0;
+        if (name)
+            snprintf(g_doomed[g_doomedCount++], sizeof(*g_doomed), "%s", name);
+        for (int i = 0; !name && i < g_list.count; i++)
+            if (g_list.items[i].marked)
+                memcpy(g_doomed[g_doomedCount++], g_list.items[i].name, sizeof(*g_doomed));
+        g_doomedNext = 0;
+        g_delete = (GalDelete){.total = n};
     }
     LightLock_Unlock(&g_lock);
-    return done;
+    LightEvent_Signal(&g_wake);
+    return ok;
+}
+
+GalDelete gal_delete_state(void)
+{
+    LightLock_Lock(&g_lock);
+    const GalDelete state = g_delete;
+    LightLock_Unlock(&g_lock);
+    return state;
+}
+
+void gal_delete_seen(void)
+{
+    LightLock_Lock(&g_lock);
+    memset(&g_delete, 0, sizeof(g_delete));
+    LightLock_Unlock(&g_lock);
 }
 
 void gal_hold(bool hold)
 {
     g_hold = hold;
-    if (!hold)
+    if (!hold && g_thread)
         LightEvent_Signal(&g_wake);
 }
 

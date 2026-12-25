@@ -33,6 +33,7 @@
 #include "convert.h"
 #include "r3d_format.h"
 #include "shared.h"
+#include "config_text.h"
 #include "control.h"
 #include "ctrpf_display.h"
 #include "autostart.h"
@@ -712,54 +713,74 @@ static u32 KeyByName(const char *n)
     return 0;
 }
 
+static void ShareConfig(void)
+{
+    const u32 option[YU_REC_OPT_COUNT] = {
+        [YU_REC_OPT_FPS] = g_cfg.fps, [YU_REC_OPT_SCREENS] = g_cfg.top && g_cfg.bottom ? 0 : g_cfg.top ? 1 : 2,
+        [YU_REC_OPT_BOTTOM_FPS] = g_cfg.bottomFps, [YU_REC_OPT_LOSSLESS] = g_cfg.lossless, [YU_REC_OPT_AUDIO] = g_cfg.audio,
+        [YU_REC_OPT_LED] = g_cfg.led, [YU_REC_OPT_REPLAY] = g_cfg.replay,
+    };
+    for (u32 i = 0; i < YU_REC_OPT_COUNT; i++)
+        if (!__atomic_load_n(&g_control.pending[i], __ATOMIC_SEQ_CST))
+            g_control.option[i] = option[i];
+    g_control.hotkey = g_cfg.hotkey;
+    g_control.clipHotkey = g_cfg.saveKey;
+}
+
+static bool OptionsPending(void)
+{
+    for (u32 i = 0; i < YU_REC_OPT_COUNT; i++)
+        if (__atomic_load_n(&g_control.pending[i], __ATOMIC_SEQ_CST))
+            return true;
+    return false;
+}
+
+static void SaveOptions(void)
+{
+    static const char *const names[YU_REC_OPT_COUNT] = {"fps", "screens", "bottom_fps", "quality", "audio", "led", "replay"};
+    static const char *const words[YU_REC_OPT_COUNT][3] = {
+        [YU_REC_OPT_SCREENS] = {"both", "top", "bottom"}, [YU_REC_OPT_LOSSLESS] = {"auto", "lossless"},
+        [YU_REC_OPT_AUDIO] = {"off", "on"}, [YU_REC_OPT_LED] = {"off", "solid", "pulse"}, [YU_REC_OPT_REPLAY] = {"off", "on"},
+    };
+    char *text = malloc(2 * CONFIG_TEXT_MAX);
+    if (!text)
+        return;
+    char *next = text + CONFIG_TEXT_MAX;
+    long length = ConfigText_Read(CONFIG_SD, text, CONFIG_TEXT_MAX);
+    if (!length)
+        length = snprintf(text, CONFIG_TEXT_MAX, "%s", CONFIG_DEFAULTS);
+    bool changed = false;
+    for (u32 i = 0; i < YU_REC_OPT_COUNT && length > 0; i++) {
+        const u32 pending = __atomic_exchange_n(&g_control.pending[i], 0, __ATOMIC_SEQ_CST);
+        if (!pending)
+            continue;
+        char number[12];
+        snprintf(number, sizeof(number), "%lu", pending - 1);
+        const size_t size = ConfigText_Set(text, names[i], words[i][0] ? words[i][pending - 1] : number, next, CONFIG_TEXT_MAX);
+        if (!size)
+            break;
+        length = (long)size;
+        memcpy(text, next, size + 1);
+        changed = true;
+    }
+    if (length <= 0 || (changed && !ConfigText_Write(CONFIG_SD, text, (size_t)length)))
+        Log("settings from the menu: config.ini could not be written");
+    free(text);
+}
+
 static void LoadConfig(void)
 {
-    FILE *f = fopen(CONFIG_SD, "r");
-    if (!f)
-    {
-        f = fopen(CONFIG_SD, "w");
-        if (f)
-        {
-            fprintf(f, "; 3DS Recorder settings (read when the recorder starts)\n"
-                       "; hotkey: buttons joined by +  (A B X Y L R START SELECT UP DOWN LEFT RIGHT)\n"
-                       "hotkey=R+SELECT\n"
-                       "; fps: 30, 20 or 15\n"
-                       "fps=30\n"
-                       "; screens: both, top or bottom\n"
-                       "screens=both\n"
-                       "; quality: auto or lossless\n"
-                       "quality=auto\n"
-                       "; led: pulse, solid or off\n"
-                       "led=pulse\n"
-                       "; audio: on or off\n"
-                       "audio=on\n");
-            fclose(f);
-        }
+    char *text = malloc(CONFIG_TEXT_MAX);
+    if (!text)
         return;
-    }
-    char line[128];
-    g_cfg.o3dsCore = -1;   /* a test key: auto again once it is gone from the file */
-    while (fgets(line, sizeof(line), f))
+    const long length = ConfigText_Read(CONFIG_SD, text, CONFIG_TEXT_MAX);
+    if (!length)
+        ConfigText_Write(CONFIG_SD, CONFIG_DEFAULTS, sizeof(CONFIG_DEFAULTS) - 1);
+    if (length > 0)
+        g_cfg.o3dsCore = -1;   /* a test key: auto again once it is gone from the file */
+    char *cursor = text, *p, *v;
+    while (length > 0 && ConfigText_Next(&cursor, &p, &v))
     {
-        char *p = line;
-        while (*p == ' ' || *p == '\t')
-            p++;
-        if (*p == ';' || *p == '#' || !*p)
-            continue;
-        char *eq = strchr(p, '=');
-        if (!eq)
-            continue;
-        /* spaces around the key and the value are allowed ("hotkey = R + SELECT"): the value was cut
-           at the first one, and that hotkey became R alone */
-        for (char *e = eq; e > p && (e[-1] == ' ' || e[-1] == '\t'); e--)
-            e[-1] = 0;
-        *eq = 0;
-        char *v = eq + 1;
-        while (*v == ' ' || *v == '\t')
-            v++;
-        v[strcspn(v, "\r\n;#")] = 0;
-        for (size_t l = strlen(v); l && (v[l - 1] == ' ' || v[l - 1] == '\t'); l--)
-            v[l - 1] = 0;
         if (strcasecmp(p, "hotkey") == 0 || strcasecmp(p, "replay_hotkey") == 0)
         {
             const bool save = strcasecmp(p, "replay_hotkey") == 0;
@@ -826,9 +847,9 @@ static void LoadConfig(void)
             const u32 mb = (u32)atoi(v);
             g_cfg.maxFileMb = mb >= 64 && mb <= REC_MAX_FILE_MB ? mb : REC_MAX_FILE_MB;
         }
-
     }
-    fclose(f);
+    free(text);
+    ShareConfig();
 }
 
 /* ------------------------------------------------------------------ big buffers */
@@ -6270,6 +6291,12 @@ int main(void)
         if (g_recording)
             LedKeep(g_replay);
         g_shared.replayOn = g_cfg.replay;
+        if (g_control.watched && !g_recording && Ticks() - lastSdCheck > 2ull * SYSCLOCK_ARM11)
+        {
+            lastSdCheck = Ticks();
+            __atomic_store_n(&g_control.watched, false, __ATOMIC_RELEASE);
+            g_shared.sdFreeMb = SdFreeMb();
+        }
         if ((g_recording || lidClosed) && ptmu && Ticks() - lastLidPoll > SYSCLOCK_ARM11 / 10)   /* every 100 ms */
         {
             lastLidPoll = Ticks();
@@ -6474,11 +6501,15 @@ int main(void)
                 cmd = REC_CMD_EXIT;
             }
         }
-        if (cmd == REC_CMD_RELOAD)
+        if (cmd == REC_CMD_RELOAD || OptionsPending())
             reloadPending = true;
+        if (reloadPending && g_recording && g_replay && cmd == REC_CMD_START)
+            StopRecording("settings changed", false);
         if (reloadPending && !g_recording)   /* never mid-recording: fps / screens / audio stay as they started */
         {
             reloadPending = false;
+            if (OptionsPending())
+                SaveOptions();
             LoadConfig();
             ArmSelect();
             AutoApply();

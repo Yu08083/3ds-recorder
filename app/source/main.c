@@ -1,7 +1,6 @@
 /*
  * 3DS Recorder control app (.3dsx and .cia from the same code): installs, starts, controls and
  * uninstalls the rec3ds sysmodule, which is embedded in this app (romfs:/rec3ds.cxi).
- * Design: design/ui-studio.html (variant B).
  */
 #include <3ds.h>
 #include <citro2d.h>
@@ -168,6 +167,61 @@ static void perf_frame(const App *a, u64 ticks)
 }
 #endif
 
+#define DIRECTIONS (KEY_DUP | KEY_DDOWN | KEY_DLEFT | KEY_DRIGHT)
+#define REPEAT_AFTER_MS 350
+#define REPEAT_EVERY_MS 80
+#define DRAG_START 7
+
+static u32 with_circle_pad(u32 keys)
+{
+    static const u32 from[] = {KEY_CPAD_UP, KEY_CPAD_DOWN, KEY_CPAD_LEFT, KEY_CPAD_RIGHT}, to[] = {KEY_DUP, KEY_DDOWN, KEY_DLEFT, KEY_DRIGHT};
+    for (int i = 0; i < 4; i++)
+        keys |= keys & from[i] ? to[i] : 0;
+    return keys;
+}
+
+static void read_input(Input *in)
+{
+    static u64 repeatAt;
+    static bool wasTouching;
+    static int lastY;
+    hidScanInput();
+    const u32 held = hidKeysHeld(), directions = with_circle_pad(held) & DIRECTIONS;
+    in->held = held;
+    in->down = with_circle_pad(hidKeysDown());
+    in->nav = in->down & DIRECTIONS;
+    const u64 now = osGetTime();
+    if (in->nav || !directions)
+        repeatAt = now + REPEAT_AFTER_MS;
+    else if (now >= repeatAt) {
+        in->nav = directions;
+        repeatAt = now + REPEAT_EVERY_MS;
+    }
+    in->touching = (held & KEY_TOUCH) != 0;
+    in->released = wasTouching && !in->touching;
+    in->dragY = 0;
+    if (in->touching) {
+        touchPosition at;
+        hidTouchRead(&at);
+        in->x = at.px;
+        in->y = at.py;
+        if (!wasTouching) {
+            in->firstX = in->x;
+            in->firstY = lastY = in->y;
+            in->dragging = false;
+        }
+        if (abs(in->y - in->firstY) > DRAG_START || abs(in->x - in->firstX) > DRAG_START)
+            in->dragging = true;
+        if (in->dragging)
+            in->dragY = in->y - lastY;
+        lastY = in->y;
+    }
+    in->tapped = in->released && !in->dragging;
+    if (!in->touching && !in->released)
+        in->dragging = false;
+    wasTouching = in->touching;
+}
+
 int main(int argc, char **argv)
 {
     romfsInit();
@@ -198,29 +252,10 @@ int main(int argc, char **argv)
     int tourLang[LANG_COUNT], tourLangs = tour_langs(tourLang), tourL = 0, tourStep = 0, tourWait = -1;
     char tourName[48];
 #endif
-    bool touching = false, dragged = false;
+    Input in = {0};
     u32 idle = 0, skipped = 0; /* frames without input; frames not drawn since the last drawn one */
-    touchPosition first = {0, 0}, last = {0, 0};
     while (ready && aptMainLoop() && !app.quit) {
-        hidScanInput();
-        Input in = {.down = hidKeysDown(), .held = hidKeysHeld()};
-        if (hidKeysHeld() & KEY_TOUCH) {
-            touchPosition now;
-            hidTouchRead(&now);
-            if (!touching) {
-                first = last = now;
-                dragged = false;
-            }
-            if (abs(now.py - first.py) > 8 || abs(now.px - first.px) > 8)
-                dragged = true;
-            last = now;
-            touching = true;
-        } else if (touching) {
-            touching = false;
-            in.tapped = !dragged; /* a tap: lifted close to where it came down */
-            in.tap_x = last.px;
-            in.tap_y = last.py;
-        }
+        read_input(&in);
 #ifdef UI_TOUR
         in = (Input){0};
         if (tourWait < 0) {
@@ -238,7 +273,7 @@ int main(int argc, char **argv)
             svcSleepThread(50 * 1000 * 1000);
             continue;
         }
-        idle = in.down || in.held || touching || in.tapped ? 0 : idle + 1;
+        idle = in.down || in.held || in.touching || in.released ? 0 : idle + 1;
         /* While a recording is converted (prepare.c) and nobody touches the console, the UI draws
            3 times a second instead of 60: drawing takes much of the core the encoder runs on.
            Any key or touch brings 60 back at once. */

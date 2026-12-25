@@ -1,14 +1,13 @@
 #include <3ds.h>
 #include <stdbool.h>
 #include "control.h"
-#include "control_handler.h"
 
 extern volatile RecShared g_shared;
 
 static Handle g_controlStop;
 static Handle g_controlPort;
 static Thread g_controlThread;
-static bool g_controlExit;
+RecControl g_control;
 
 static void ControlMain(void *unused)
 {
@@ -51,7 +50,7 @@ static void ControlMain(void *unused)
             else
                 handles[2 + sessions++] = session;
         } else if (index >= 2 && (unsigned)index < 2 + sessions) {
-            YuRecorder_Handle(cmd, &g_shared, &g_controlExit);
+            YuRecorder_Handle(cmd, &g_shared, &g_control);
             reply = handles[index];
         } else {
             break;
@@ -74,7 +73,7 @@ bool Control_Start(void)
         return false;
     }
     svcCloseHandle(client);
-    g_controlExit = false;
+    g_control.exitRequested = false;
     g_controlThread = threadCreate(ControlMain, NULL, 0x2000, 0x30, 1, false);
     if (!g_controlThread) {
         svcCloseHandle(g_controlPort);

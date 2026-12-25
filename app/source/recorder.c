@@ -11,6 +11,7 @@
 #include "../../sysmod/source/shared.h"
 #include "../../sysmod/source/autostart.h"
 #include "../../sysmod/source/launcher_order.h"
+#include "../../sysmod/source/recorder_protocol.h"
 #include "shared_addr.h"
 
 Result svcControlService(u32 op, ...);
@@ -155,7 +156,7 @@ static bool ValidShared(const volatile RecShared *s)
 {
     if (s->magic != REC_SHARED_MAGIC || s->version == 0 || s->version > REC_SHARED_VERSION)
         return false;
-    if (s->version == REC_SHARED_VERSION && s->buildTag != REC_BUILD_TAG)
+    if (s->version == REC_SHARED_VERSION && s->buildTag >> 16 != REC_BUILD_TAG >> 16)
         return false;
     return s->state <= REC_STATE_REPLAY && s->cmd <= REC_CMD_SAVE_CLIP;
 }
@@ -274,7 +275,7 @@ static void Status(RecStatus *out, bool beat)
     volatile RecShared *s = MapShared(m);
     if (s) {
         out->readable = true;
-        out->currentBuild = s->version == REC_SHARED_VERSION;
+        out->currentBuild = s->version == REC_SHARED_VERSION && s->buildTag == REC_BUILD_TAG;
         out->state = s->state;
         out->recSeconds = s->recSeconds;
         out->recKb = s->recKb;
@@ -298,18 +299,44 @@ static void Status(RecStatus *out, bool beat)
     svcCloseHandle(m);
 }
 
+static bool PortCommand(u32 action)
+{
+    Handle session = 0;
+    if (svcConnectToPort(&session, YU_REC_PORT) != 0)
+        return false;
+    u32 *cmd = getThreadCommandBuffer();
+    cmd[0] = YU_REC_COMMAND_REQUEST;
+    cmd[1] = action;
+    const Result rc = svcSendSyncRequest(session);
+    const bool ok = R_SUCCEEDED(rc) && cmd[0] == YU_REC_COMMAND_REPLY && cmd[1] == 0;
+    svcCloseHandle(session);
+    return ok;
+}
+
 bool recorder_command(u32 cmd)
 {
     Handle m = OpenModule();
     if (!m)
         return false;
-    volatile RecShared *s = MapShared(m);
-    if (s) {
-        s->cmd = cmd;
+    bool sent = false;
+    for (int attempt = 0; attempt < 60 && !sent; attempt++) {
+        if (attempt)
+            svcSleepThread(5 * 1000 * 1000);
+        volatile RecShared *s = MapShared(m);
+        if (!s) {
+            sent = PortCommand(cmd);
+            break;
+        }
+        u32 expected = REC_CMD_NONE;
+        sent = __atomic_compare_exchange_n(&s->cmd, &expected, cmd, false, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST) || expected == cmd;
+        if (!sent && cmd == REC_CMD_EXIT && attempt == 59) {
+            s->cmd = cmd;
+            sent = true;
+        }
         UnmapShared();
     }
     svcCloseHandle(m);
-    return s != NULL;
+    return sent;
 }
 
 static Result WithPmApp(Result (*fn)(void *), void *arg)

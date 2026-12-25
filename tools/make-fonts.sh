@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
-# Builds the control app's fonts (run on the Mac; the output is committed), with only the characters
+# Builds the control app's fonts (the output is committed), with only the characters
 # the texts use (tools/i18n.py charset), at the em size ui.c draws from (24):
 #   app/romfs/font/inter_500.bcfnt, inter_700.bcfnt   Inter: Latin and Cyrillic, and the language
 #       list in every language (its Japanese and Chinese characters from Noto Sans JP / SC / TC)
 #   app/romfs/font/<ja|zhs|zht>_500.bcfnt, _700        Inter + Noto Sans JP / SC / TC, for a language
 #       written with them (loaded while it is on: ui_set_script); only when LANGS has it
 # Inter (OFL) is app/assets/fonts/Inter-var.ttf; Noto Sans CJK (OFL) is downloaded, pinned below.
-# Needs: Python with fontTools (FONT_PY, default: 3ds-ua-hub's venv), docker image 3dsrec-dev (mkbcfnt).
+# Needs: Python with fontTools (FONT_PY, default: python3) and mkbcfnt (on the PATH, else from the docker image 3dsrec-dev).
 set -euo pipefail
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
-FONT_PY="${FONT_PY:-$REPO/../3ds-ua-hub/.venv/bin/python}"
+FONT_PY="${FONT_PY:-python3}"
+SHA256="$(command -v sha256sum || echo "shasum -a 256")"
 B="$REPO/build/fonts"
 OUT="$REPO/app/romfs/font"
 mkdir -p "$B/noto" "$OUT"
@@ -21,7 +22,7 @@ noto() { # JP|SC|TC sha256
     lower=$(echo "$1" | tr 'A-Z' 'a-z')
     [ -f "$f" ] || curl -sfL -o "$f" \
         "https://raw.githubusercontent.com/google/fonts/$NOTO_COMMIT/ofl/notosans$lower/NotoSans$1%5Bwght%5D.ttf"
-    echo "$2  $f" | shasum -a 256 -c --quiet - || { rm -f "$f"; echo "NotoSans$1: checksum differs" >&2; exit 1; }
+    echo "$2  $f" | $SHA256 -c --quiet - || { rm -f "$f"; echo "NotoSans$1: checksum differs" >&2; exit 1; }
 }
 
 for w in 500 700; do
@@ -80,7 +81,11 @@ sub() { # src charset-file out
 mk() { # out charset fonts... (paths under build/fonts)
     local out="$1" cs="$2"
     shift 2
-    "$REPO/tools/dkp.sh" . sh -c "mkbcfnt -s 24 -w ${cs#"$REPO"/} -o ${out#"$REPO"/} $*" >/dev/null
+    if command -v mkbcfnt >/dev/null; then
+        (cd "$REPO" && mkbcfnt -s 24 -w "${cs#"$REPO"/}" -o "${out#"$REPO"/}" "$@") >/dev/null
+    else
+        "$REPO/tools/dkp.sh" . sh -c "mkbcfnt -s 24 -w ${cs#"$REPO"/} -o ${out#"$REPO"/} $*" >/dev/null
+    fi
 }
 latin() { awk '$1 < 11904' "$1"; }
 
@@ -95,7 +100,7 @@ for w in 500 700; do
     sub "$B/Inter-$w.ttf" "$B/cs-base.txt" "$B/sub-Inter-$w.ttf"
     extra=""
     for n in $base_fonts; do extra="$extra build/fonts/noto/base-$n-$w.ttf"; done
-    mk "$OUT/inter_$w.bcfnt" "$B/cs-base.txt" "build/fonts/sub-Inter-$w.ttf$extra"
+    mk "$OUT/inter_$w.bcfnt" "$B/cs-base.txt" "build/fonts/sub-Inter-$w.ttf" $extra
 done
 
 # a font per Japanese / Chinese language: Inter for the Latin letters, Noto for the rest
@@ -111,7 +116,7 @@ for pair in ja:JP zhs:SC zht:TC; do
     for w in 500 700; do
         sub "$B/Inter-$w.ttf" "$B/cs-$f-latin.txt" "$B/sub-$f-Inter-$w.ttf"
         sub "$B/noto/$n-$w-$CJK_SCALE.ttf" "$B/cs-$f-cjk.txt" "$B/noto/sub-$f-$w.ttf"
-        mk "$OUT/${f}_$w.bcfnt" "$B/cs-$f.txt" "build/fonts/sub-$f-Inter-$w.ttf build/fonts/noto/sub-$f-$w.ttf"
+        mk "$OUT/${f}_$w.bcfnt" "$B/cs-$f.txt" "build/fonts/sub-$f-Inter-$w.ttf" "build/fonts/noto/sub-$f-$w.ttf"
     done
 done
 ls -l "$OUT"

@@ -40,6 +40,7 @@ SETUP = r"""
 #include <stdio.h>
 #include <string.h>
 #include "shared.h"
+#include "recorder_protocol.h"
 typedef uint64_t u64;
 typedef int64_t s64;
 typedef uint8_t u8;
@@ -100,6 +101,15 @@ static Result svcUnmapProcessMemoryEx(Handle h,uintptr_t va,u32 s) {
     if(mapped==legacyAddress) backing=page;
     else if(memcmp(&page,&unrelated,sizeof(page))) unrelatedWrite++;
     mapped=0; return 0;
+}
+static bool portOpen;
+static u32 portWords[64], portAction;
+static u32 *getThreadCommandBuffer(void){return portWords;}
+static Result svcConnectToPort(Handle *h,const char *name){assert(!strcmp(name,YU_REC_PORT));*h=9;return portOpen?0:-1;}
+static Result svcSendSyncRequest(Handle h){
+    assert(h==9&&portWords[0]==YU_REC_COMMAND_REQUEST);portAction=portWords[1];
+    if(portAction==REC_CMD_EXIT) backing.cmd=REC_CMD_EXIT;
+    portWords[0]=YU_REC_COMMAND_REPLY;portWords[1]=0;return 0;
 }
 static void svcSleepThread(unsigned delay) {
     if(backing.cmd==REC_CMD_EXIT){running=false;exitCount++;}
@@ -171,7 +181,7 @@ static void put(const char *path,const char *data) {
 }
 static bool is(const char *path,const char *s) {
     FILE *f=fopen(local(path),"rb");if(!f)return false;
-    char buf[64]={0}; fread(buf,1,sizeof(buf)-1,f);fclose(f);return !strcmp(s,buf);
+    char buf[64]={0}; size_t n=fread(buf,1,sizeof(buf)-1,f);fclose(f);return n==strlen(s)&&!strcmp(s,buf);
 }
 static void reset(void) {
     for(unsigned i=0;i<2;i++){
@@ -218,6 +228,13 @@ int main(void) {
     assert(!InstallFiles(&step)&&!exitCount&&running);oldPair();
     reset();running=true;backing.version=REC_SHARED_VERSION;backing.buildTag=0;
     assert(!recorder_command(REC_CMD_EXIT)&&!InstallFiles(&step)&&!unrelatedWrite);oldPair();
+    portOpen=true;assert(recorder_command(REC_CMD_EXIT)&&portAction==REC_CMD_EXIT&&recorder_stop()&&!running);portOpen=false;
+    reset();running=true;backing.version=REC_SHARED_VERSION;backing.buildTag=0x59550150u;
+    recorder_status(&st);assert(st.readable&&!st.currentBuild);
+    assert(InstallFiles(&step)&&exitCount==1&&!running&&!unrelatedWrite);newPair();
+    reset();running=true;backing.cmd=REC_CMD_RELOAD;assert(recorder_command(REC_CMD_RELOAD)&&backing.cmd==REC_CMD_RELOAD);
+    assert(!recorder_command(REC_CMD_START)&&backing.cmd==REC_CMD_RELOAD);
+    backing.cmd=REC_CMD_NONE;assert(recorder_command(REC_CMD_START)&&backing.cmd==REC_CMD_START);
     reset();running=true;put(REC_CXI_FS,"NEW module");put(REC_LAUNCH_FS,"NEW helper");
     assert(InstallFiles(&step)&&exitCount==1);newPair();
     reset();running=true;backing.version=REC_SHARED_VERSION;backing.buildTag=REC_BUILD_TAG;

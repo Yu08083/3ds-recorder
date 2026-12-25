@@ -11,7 +11,6 @@
 
 #define STRINGS(X) \
     X(S_STATE_READY, "Ready to record") \
-    X(S_STATE_RECORDING, "Recording · %s") \
     X(S_STATE_SAVING, "Saving…") \
     X(S_STATE_OFF, "Recorder is off") \
     X(S_STATE_STARTING, "Starting…") \
@@ -19,10 +18,7 @@
     X(S_STATE_ERROR, "Recorder error") \
     X(S_PILL_ON, "Recorder on") \
     X(S_PILL_OFF, "Off") \
-    X(S_PROFILE, "Profile") \
-    X(S_PROFILE_STD, "Standard") \
     X(S_FPS, "Frame rate") \
-    X(S_TARGET, "target") \
     X(S_SCREENS, "Screens") \
     X(S_BOTH, "Both") \
     X(S_TOP, "Top") \
@@ -40,11 +36,9 @@
     X(S_N_REC_FEW, "%u recordings") \
     X(S_N_REC_MANY, "%u recordings") \
     X(S_NO_RECORDINGS_HINT, "In a game or HOME press %s") \
-    X(S_WHOLE_CONSOLE, "The whole console is recorded") \
     X(S_WHOLE_CONSOLE_BODY, "Games, HOME, applets and switching between them go into one file. Stop with the hotkey or the button below. The LED breathes red while recording.") \
     X(S_TILE_RECORDER, "Recorder") \
     X(S_TILE_STOP, "Stop recording") \
-    X(S_TILE_STOP_SUB, "Saved; the LED blinks green twice") \
     X(S_TILE_GALLERY, "Gallery") \
     X(S_TILE_PHONE, "Download") \
     X(S_TILE_SETTINGS, "Settings") \
@@ -64,8 +58,6 @@
     X(S_G3_BODY, "Open the Gallery: A plays a recording, Y downloads it to a phone over Wi-Fi through a QR code. Or take it straight from the SD card in a computer: /3ds/recorder/recordings (a converted recording has its MP4 next to it). While this app is open, the console converts recordings into small MP4 videos in the background (or only the one you download: Settings → App → Convert To MP4).") \
     X(S_G4_TITLE, "After turning the console on") \
     X(S_G4_BODY, "Open this app once: the recorder starts by itself and keeps running after you leave the app. When it is ready, the LED glows blue for a moment. When the console is turned off or restarts (leaving System Settings or starting a DS or GBA game restarts it), the recorder stops and a recording is saved: open this app again then. Or switch on Settings → Recorder → Launch On Startup: the recorder then starts with the console.") \
-    X(S_TILE_HELP_SUB, "Recording, LED, download") \
-    X(S_TILE_SETTINGS_SUB, "Recording, app, language") \
     X(S_START_STOP, "Start / stop:") \
     X(S_MSG_STARTED, "Recorder started: the LED glows blue.") \
     X(S_MSG_STOPPED, "Recorder stopped.") \
@@ -75,7 +67,6 @@
     X(S_MSG_SYSTEM_STOP, "Recording of %s stopped because the console restarted or turned off (System Settings restart it on exit). It is saved.") \
     X(S_MSG_GAME_STOP, "Recording of %s is saved. On Old 3DS a game that needs extra memory restarts the console when it closes, and the recording stops there.") \
     X(S_MSG_RECOVERED, "Recording of %s was cut off (power or a crash): what reached the card is saved.") \
-    X(S_MSG_SOON, "This comes in a later update.") \
     X(S_FR_EYEBROW, "Checks before recording") \
     X(S_FR_ALMOST, "Almost ready") \
     X(S_FR_LUMA, "Luma3DS") \
@@ -106,17 +97,17 @@
     X(S_H2, "What the LED means") \
     X(S_H2_BODY, "Blue for 1.5 s: the recorder started and is ready.\nRed, breathing: recording.\nFaint blue, steady: Replay keeps the last 30 s.\nGreen twice: a recording or a clip is saved.\nRed three times: an error, open this app.\nNo light and the hotkey does nothing: the recorder is off, or the console was just turned on (see 3).") \
     X(S_H3, "After turning the console on") \
-    X(S_H3_BODY, "With Settings → Recorder → Launch On Startup the recorder starts with the console by itself (see 9). Without it, the recorder starts when you open this app: after each power-on open the app once, that is all. Leaving the app does not stop it; to stop it until the app is opened again, switch Recorder off on the panel. Leaving System Settings or starting a DS or GBA game restarts the console like turning it off: a recording is saved and stops there, and the recorder starts again when you open this app (or by itself with Launch On Startup). Closing the lid saves a recording; it goes on when the lid opens and becomes one recording again (see 10).") \
+    X(S_H3_BODY, "With Settings → Recorder → Launch On Startup the recorder starts with the console by itself (see 9). Without it, the recorder starts when you open this app: after each power-on open the app once, that is all. Leaving the app does not stop it; to stop it until the app is opened again, switch Recorder off on the first tab. Leaving System Settings or starting a DS or GBA game restarts the console like turning it off: a recording is saved and stops there, and the recorder starts again when you open this app (or by itself with Launch On Startup). Closing the lid saves a recording; it goes on when the lid opens and becomes one recording again (see 10).") \
     X(S_H4, "Getting a recording off") \
     X(S_H4_BODY, "Watch recordings in the Gallery (A) and download them to a phone over Wi-Fi (Y). While this app is open, the console converts each recording into a small MP4 in the background; it lies next to the recording in /3ds/recorder/recordings, so the SD card in a computer has it too. To convert on a computer instead (faster for long ones: bolgarmaxym97.github.io/3ds-recorder), set Settings → App → Convert To MP4 → On Download: then only the recording you download is converted.\nYou can close the lid while this app converts, joins recordings or saves clips: the screens go dark, the work goes on, and the console goes to sleep when all is done (Settings → App → Work With Lid Closed).") \
     X(S_H5, "Hotkeys and limits") \
-    X(S_H5_BODY, "The recording hotkey is %s; Replay has its own for saving a clip (see 8). Change both in Settings → Recorder → Hotkeys: first the recording one, then the Replay one; START keeps the current one. Not allowed: L + R together (opens the Camera in HOME), L + ↓ + SELECT (the Rosalina menu) or a part of it, START, and one hotkey holding all the buttons of the other. A long recording goes on in a new file every 4 GB or every hour (a 1–2 s gap); Settings shows how many minutes one file holds.") \
+    X(S_H5_BODY, "The recording hotkey is %s; Replay has its own for saving a clip (see 8). Change them in Settings → Recorder. Not allowed: L + R together (opens the Camera in HOME), L + ↓ + SELECT (the Rosalina menu) or a part of it, START, and one hotkey holding all the buttons of the other. A long recording goes on in a new file every 4 GB or every hour (a 1–2 s gap); Settings shows how many minutes one file holds.") \
     X(S_H6, "If something is wrong") \
-    X(S_H6_BODY, "Red three times: the recording did not start or stopped, usually because the SD card is full. Skipped frames: the SD card could not keep up, the video is still fine. A 3D game looks jerky in the video: set Settings → Recording → Quality → Auto. The top screen runs short of frames while the bottom one shows a still menu: lower Settings → Recording → Bottom Screen FPS.\nA game does not start or freezes while the recorder runs: switch Recorder off on the panel and play without it. Please tell us in Issues at github.com/BolgarMaxym97/3ds-recorder: name the game and the console, and attach the logs /3ds/recorder/recorder.log and app.log (or Download → Log for the developer). With Settings → App → Share Statistics on, the logs reach us by themselves when this app opens with Wi-Fi.") \
+    X(S_H6_BODY, "Red three times: the recording did not start or stopped, usually because the SD card is full. Skipped frames: the SD card could not keep up, the video is still fine. A 3D game looks jerky in the video: set Settings → Recording → Quality → Auto. The top screen runs short of frames while the bottom one shows a still menu: lower Settings → Recording → Bottom Screen FPS.\nA game does not start or freezes while the recorder runs: switch Recorder off on the first tab and play without it. Please tell us in Issues at github.com/Yu08083/3ds-recorder: name the game and the console, and attach the logs /3ds/recorder/recorder.log and app.log (or Download → Log for the developer).") \
     X(S_H7, "Games that need extra memory") \
     X(S_H7_BODY, "On Old 3DS some games need more memory: Smash Bros, Pokemon Sun / Moon and Ultra Sun / Ultra Moon, Super Mario Maker, Monster Hunter. The console restarts when they start and when they close. If the recorder runs, it comes back by itself inside the game through a tiny plugin of Luma: a recording goes on in a new file, Replay works too. Luma's Plugin Loader must be on (Rosalina menu, L + ↓ + SELECT); with Launch On Startup the recorder turns it on just for that game. The game has 2 MB less memory and the video is less smooth; Settings → Recording → Screens → Top makes it smoother. Monster Hunter 4 Ultimate, Generations and XX need all of their memory: no plugin there, so the recorder is in them only with Launch On Startup (see 9). When such a game closes, the recording is saved; open this app or use Launch On Startup to record again. New 3DS does not restart for these games.") \
     X(S_H8, "Replay: the last 30 seconds") \
-    X(S_H8_BODY, "Switch Replay 30 s on (the panel). While a game or another program runs (not in the HOME Menu alone), the recorder keeps the last 30 seconds all the time, and the LED glows faint blue (from about 15 seconds after a game starts). Press %s (Settings → Recorder → Hotkeys changes it) in a game or HOME: the LED blinks green twice and those seconds (a few more at times) become a clip; red three times: Replay is not running there. Open this app: the clip turns up in the Gallery like any recording.\nThe recording hotkey works as usual: the replay pauses while a recording runs and while this app is open.\nThe replay writes to the SD card all the time (several GB an hour in a 3D game): the card wears. It keeps 512 MB of the card while it is on (700 MB must be free to switch it on). After the console has been turned off, Replay is off again; with Launch On Startup it stays as you left it. On Old 3DS, games that need extra memory get fewer frames a second in it.") \
+    X(S_H8_BODY, "Switch Replay 30 s on (the first tab). While a game or another program runs (not in the HOME Menu alone), the recorder keeps the last 30 seconds all the time, and the LED glows faint blue (from about 15 seconds after a game starts). Press %s (Settings → Recorder changes it) in a game or HOME: the LED blinks green twice and those seconds (a few more at times) become a clip; red three times: Replay is not running there. Open this app: the clip turns up in the Gallery like any recording.\nThe recording hotkey works as usual: the replay pauses while a recording runs and while this app is open.\nThe replay writes to the SD card all the time (several GB an hour in a 3D game): the card wears. It keeps 512 MB of the card while it is on (700 MB must be free to switch it on). After the console has been turned off, Replay is off again; with Launch On Startup it stays as you left it. On Old 3DS, games that need extra memory get fewer frames a second in it.") \
     X(S_H10, "Applets and pauses") \
     X(S_H10_BODY, "An applet (Internet Browser, Game Notes, Friend List...) needs the memory the recorder holds. When one opens during a recording, the recording is saved first. On Old 3DS it goes on next to a small applet at a lower frame rate; nothing is recorded next to the Internet Browser (it needs nearly all the memory), and on New 3DS nothing next to any applet. When the applet closes, the recording goes on. Replay waits until then.\nThe parts of a recording the recorder paused by itself (an applet, the lid) become one recording again while this app is open: keep it open (the lid may be closed) until \"Joining recordings\" is gone. A pause shows as half a second of the last picture. Recordings you stop yourself stay apart.") \
     X(S_H9, "Launch on startup") \
@@ -124,8 +115,6 @@
     X(S_AUTOSTART, "Launch On Startup") \
     X(S_LID_WORK, "Work With Lid Closed") \
     X(S_LID_WORK_NOTE, "Work With Lid Closed: close the lid while this app converts, joins recordings or saves clips, and the work goes on with the screens dark; the console goes to sleep when all is done, or when the battery is nearly empty. Off: the console sleeps at once and the work waits.") \
-    X(S_STATS, "Share Statistics") \
-    X(S_STATS_NOTE, "Share Statistics: when this app opens with Wi-Fi, it quietly sends the new lines of its logs, new Luma crash reports, the settings, the console model and versions, so we see how the recorder works on consoles and in games we cannot test. No IP address, name or Friend Code. ID: %s") \
     X(S_AUTOSTART_NOTE, "Launch On Startup: the recorder starts with the console, also after it restarts, and Replay stays as you left it. Needs \"Enable game patching\" in Luma's menu too. More in Help, 9.") \
     X(S_MSG_AUTO_ON, "Launch On Startup is on: the recorder now starts with the console.") \
     X(S_MSG_AUTO_OFF, "Launch On Startup is off.") \
@@ -161,31 +150,22 @@
     X(S_LED_PULSE, "Pulse") \
     X(S_LED_SOLID, "Solid") \
     X(S_LED_OFF, "Off") \
-    X(S_HOTKEY, "Hotkeys") \
     X(S_GRP_RECORDING, "Recording") \
     X(S_GRP_RECORDER, "Recorder") \
     X(S_GRP_APP, "App") \
     X(S_BOTTOM_FPS, "Bottom Screen FPS") \
     X(S_BOTTOM_SAME, "As top") \
     X(S_BOTTOM_FPS_NOTE, "Bottom Screen FPS: with both screens, the bottom one can be captured less often. A still menu there then leaves more of the console to the top screen (smoother on Old 3DS); a game played on the bottom screen looks choppy at 5 or 1 fps. As top: the top screen's frame rate.") \
-    X(S_MSG_BOTTOM_BOTH, "Bottom Screen FPS works when both screens are recorded.") \
     X(S_CONVERT, "Convert To MP4") \
     X(S_CONVERT_AUTO, "Automatically") \
     X(S_CONVERT_MANUAL, "On Download") \
     X(S_CONVERT_NOTE, "Convert To MP4: Automatically, every recording becomes an MP4 in the background while this app is open. On Download, only the recording you download to a phone is converted; the rest stay .r3d for a computer (bolgarmaxym97.github.io/3ds-recorder converts them in the browser).") \
-    X(S_FILE_TITLE, "What goes into the file") \
-    X(S_FRAME_IN_FILE, "Frame in the file") \
-    X(S_TOP_BOX, "top 400×240") \
-    X(S_BOTTOM_BOX, "bottom 320×240") \
-    X(S_CODEC, "Codec") \
-    X(S_CODEC_VAL, "XR32 · lossless") \
-    X(S_CODEC_AUTO, "XR32 + C420") \
     X(S_STREAM, "To the SD card") \
     X(S_PER_MIN, "Per minute") \
     X(S_FITS, "Fits on the SD card") \
     X(S_SETTINGS_NOTE, "Frame rate, screens, sound and LED apply from the next recording, the hotkeys right away. One file holds up to 4 GB, about %u min.") \
-    X(S_HK_SCREEN, "1 of 2 · Start and stop a recording") \
-    X(S_HK_SCREEN2, "2 of 2 · Save the last 30 s (Replay)") \
+    X(S_HK_SCREEN, "Start and stop a recording") \
+    X(S_HK_SCREEN2, "Save the last 30 s (Replay)") \
     X(S_HK_ERR_OTHER, "It shares all its buttons with the recording hotkey: both would fire.") \
     X(S_HK_KEEP, "Keep") \
     X(S_HK_SAVED2, "Replay hotkey saved: %s. It works right away.") \
@@ -244,8 +224,6 @@
     X(S_GAL_PREP_FAILED, "Could not convert") \
     X(S_PLAY_FAILED, "Could not open the recording.") \
     X(S_PL_SEEK, "±10 s") \
-    X(S_PL_PAUSE, "Pause") \
-    X(S_PL_BACK, "Gallery") \
     X(S_PL_NO_DSP, "No sound: the DSP firmware is missing (run DSP1 once).") \
     X(S_PL_TOP_ONLY, "Only the top screen was recorded") \
     X(S_PL_BOTTOM_ONLY, "Only the bottom screen was recorded") \
@@ -263,7 +241,6 @@
     X(S_UNREADABLE, "This file can't be read.") \
     X(S_PLAY, "Play") \
     X(S_DELETE, "Delete") \
-    X(S_OPEN, "Open") \
     X(S_GAL_LOADING, "Reading the SD card…") \
     X(S_DEL_TITLE, "Delete this recording?") \
     X(S_DEL_BODY, "%s · %s. The file is removed from the SD card.") \
@@ -279,7 +256,27 @@
     X(S_MB, "MB") \
     X(S_GB, "GB") \
     X(S_MBS, "MB/s") \
-    X(S_EXIT, "Exit")
+    X(S_EXIT, "Exit") \
+    X(S_REC_START, "Start recording") \
+    X(S_MSG_REC_ON, "Recording. Press HOME and start a game; %s stops it.") \
+    X(S_MSG_REC_SAVED, "Recording saved.") \
+    X(S_MSG_REC_FAILED, "Recording did not start. Check the free space on the SD card.") \
+    X(S_MSG_NO_ANSWER, "The recorder does not answer. Switch Recorder off and on again.") \
+    X(S_LATEST_PLAY, "Play the latest") \
+    X(S_LATEST_SEND, "Latest to phone") \
+    X(S_SELECT, "Select") \
+    X(S_SELECT_ALL, "All") \
+    X(S_SELECTED, "%u selected · %s") \
+    X(S_DONE, "Done") \
+    X(S_DEL_MANY, "Delete the selected recordings (%u)?") \
+    X(S_DEL_MANY_BODY, "This frees %s on the SD card. Deleted recordings cannot be brought back.") \
+    X(S_DELETING_N, "Deleting %d of %d…") \
+    X(S_DELETED_N, "Recordings deleted: %u.") \
+    X(S_HK_REC, "Recording Buttons") \
+    X(S_HK_CLIP, "Replay Buttons") \
+    X(S_PL_FAR, "±1 min") \
+    X(S_PL_OTHER, "Other file") \
+    X(S_QUALITY_NOTE, "Auto: a 3D game in motion is stored the way video is, so both screens keep their frame rate; menus and 2D stay exact.\nLossless: every frame is exact, but in 3D games the SD card cannot take them all and frames are skipped.")
 
 typedef enum {
 #define X(id, en) id,

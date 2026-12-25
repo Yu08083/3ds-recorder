@@ -1,7 +1,3 @@
-/*
- * The control app's screens (design/ui-studio.html, variant B): control panel, first run,
- * help, settings (groups: recording, recorder, app; the language list), uninstall.
- */
 #ifndef APP_H
 #define APP_H
 
@@ -9,64 +5,40 @@
 #include <stdbool.h>
 
 #include "config.h"
+#include "gallery.h"
 #include "recorder.h"
 
+#define REPLAY_NEED_MB 700u
+
 typedef struct {
-    u32 down, held;
-    bool tapped;
-    int tap_x, tap_y;
+    u32 down, held, nav;
+    bool tapped, touching, dragging, released;
+    int x, y, firstX, firstY, dragY;
 } Input;
 
-typedef enum { SCR_PANEL, SCR_FIRSTRUN, SCR_HELP, SCR_SETTINGS, SCR_HOTKEY, SCR_GALLERY, SCR_PLAYER, SCR_PHONE, SCR_UNINSTALL, SCR_UNINSTALLED, SCR_GUIDE, SCR_LANG, SCR_SETGROUP } Screen;
+typedef enum {
+    SCR_RECORD, SCR_GALLERY, SCR_SETTINGS, SCR_HELP, SCR_CHECKS, SCR_LANGUAGE, SCR_GUIDE, SCR_HOTKEY, SCR_PLAYER, SCR_PHONE,
+    SCR_UNINSTALL, SCR_REMOVED, SCR_COUNT
+} Screen;
+typedef enum { ACT_NONE, ACT_START, ACT_STOP, ACT_UNINSTALL } Action;
+typedef enum { WANT_NONE, WANT_RECORD, WANT_SAVE } Want;
 
 typedef struct {
-    Screen screen, back;
-    int backFocus;          /* focus to restore on the screen help returns to */
-    int focus;              /* focused element of the bottom screen */
-    int helpTopic;
-    int guidePage;
-    Screen afterGuide;      /* where the guide goes when it is done */
-    int setGroup;           /* the settings group open in SCR_SETGROUP (GRP_*) */
-    bool langFirst;         /* the language list is the first run's (a Continue button, then the guide) */
-    Screen langBack;        /* where the language list goes back to otherwise */
-    int langBackFocus;
-    bool new3ds;
+    Screen screen;
+    u32 frame;
+    float slide;
+    bool new3ds, quit, lumaModules;
     Config cfg;
     RecStatus st;
     RecFiles files;
-    u32 sdFreeMb, lumaVersion;
-    bool lumaModules;
     ModuleFile moduleFile;
-    u32 frame;
-    char msg[512];   /* UTF-8: Ukrainian takes two bytes a letter */
-    u32 msgUntil;           /* frame number */
-    bool msgImportant;      /* why a recording stopped: not covered by the next message */
-    char msgNext[512];      /* shown when the important one is over */
-    /* an action that blocks (start / stop the module) runs one frame after its "busy" text is shown */
-    int pending;
+    u32 sdFreeMb, lumaVersion;
+    char msg[512], msgNext[512], selfPath[256];
+    u32 msgUntil, wantUntil, autoUntil;
+    bool msgImportant, autoWarned, clipsTold, replayWarned, wantSent, deleteRecordings, removed;
+    Action action;
+    Want want;
     const char *busy;
-    bool deleteRecordings, uninstallOk;
-    /* hotkey capture: held = buttons down now, cand = the captured combination */
-    u32 hkHeld, hkCand, hkSince;
-    bool hkReview, hkWaitRelease;
-    int hkStep;             /* 0: the recording hotkey, then 1: the replay hotkey (saves a clip) */
-    /* gallery: selected row, first visible row, the list version seen, delete confirmation */
-    int galSel, galTop;
-    u32 galVersion, galPreviewVersion;
-    bool galConfirm;
-    bool galDeleting;      /* a deletion runs in the background (no second one meanwhile) */
-    int galConfirmFocus;
-    char galOpen[32];       /* select this recording when the list arrives (from the panel) */
-    bool galAutoPlay;       /* ... and play it */
-    u32 playerShowUntil;    /* frame until which the player's controls stay up */
-    char phoneName[32];     /* the recording offered to the phone */
-    bool clipsTold;         /* "clips are being saved" was shown this session */
-    u32 galClipsDone;       /* prepare_clips_done() when the gallery read its list */
-    bool replayWarned;      /* "no room for the replay" was shown this session */
-    u32 autoWait;           /* launch on startup was switched on: the module's answer is awaited until this frame (0: not) */
-    bool autoWarned;        /* "launch on startup needs a Luma option" was shown this session */
-    bool quit;
-    char selfPath[256];
 } App;
 
 void app_init(App *a, const char *selfPath);
@@ -74,6 +46,21 @@ void app_update(App *a, const Input *in);
 void app_draw_top(App *a);
 void app_draw_bottom(App *a);
 void app_exit(App *a);
+
+void app_go(App *a, Screen to);
+void app_say(App *a, const char *text);
+void app_say_important(App *a, const char *text);
+void app_set(App *a, const char *key, const char *value);
+void app_run(App *a, Action action);
+void app_refresh(App *a, bool files);
+void app_record(App *a, bool on);
+void app_language(App *a);
+void app_first_run_done(App *a);
+bool app_recording(const App *a);
+bool app_update_ready(const App *a);
+void app_hold_reads(bool hold);
+bool app_last_picture(const App *a, float x, float y, float scale);
+
 #ifdef UI_TOUR
 int app_tour(App *a, int lang, int step, char *name, size_t cap);
 #endif
